@@ -212,16 +212,52 @@ zipfox extract mystery.zip --dry-run
 - Windows builds are not code-signed yet, so SmartScreen may warn on first
   run. Verify the download against `SHA256SUMS` before running it.
 
+## Companion tools and website
+
+The shipped desktop app and CLI are Rust, and the installer contains
+only that app. The repository also carries small optional companions,
+each in the language that fits its job. None of them is required to
+use ZipFox, and none changes the download size.
+
+| Part | Language | What it does |
+|---|---|---|
+| Desktop app + CLI (`src/`) | Rust | The archive manager itself: GUI, CLI, and the safe extraction engine. |
+| `tools/verify_release.py` | Python | Verifies a downloaded release folder against `SHA256SUMS` and integrity-checks ZIP and TAR-family archives. Standard library only. |
+| `tools/catalog.py` + `tools/schema.sql` | Python + SQL | Indexes archives and their entries into a SQLite catalog you can search (`add`, `list`, `search`, `stats`). |
+| `tools/native/zipfox-sniff.c` | C | Identifies a file's real format from magic bytes and warns when the extension disagrees with the content. |
+| `tools/native/zipfox-dupes.cpp` | C++ | Finds duplicate files in a folder before you archive it, with parallel hashing and byte-for-byte confirmation. |
+| `website/` | TypeScript, JavaScript, HTML, CSS | The download page. TypeScript source in `website/src/main.ts` compiles to the committed `website/main.js`; the page works without JavaScript. |
+
+```bash
+# Verify a downloaded release
+python3 tools/verify_release.py ./downloads
+
+# Catalog archives, then search inside them
+python3 tools/catalog.py add catalog.db backup.zip photos.tar.gz
+python3 tools/catalog.py search catalog.db invoice
+
+# Native helpers
+make -C tools/native
+tools/native/build/zipfox-sniff mystery.zip
+tools/native/build/zipfox-dupes ./documents
+```
+
 ## Tests
 
 ```bash
 cargo test
+python3 tools/test_companions.py
+make -C tools/native test
+bun test website/test/main.test.ts
 ```
 
-12 tests cover path-escape refusal, ZIP, 7Z, TAR, and TAR.GZ round-trips,
-manifest creation, overwrite refusal, split/join integrity
-(including a missing-part refusal), and
-corrupt-archive failure.
+12 Rust tests cover path-escape refusal, ZIP, 7Z, TAR, and TAR.GZ
+round-trips, manifest creation, overwrite refusal, split/join integrity
+(including a missing-part refusal), and corrupt-archive failure. The
+companion suites cover release verification (including a corrupted-file
+failure), catalog add/search/stats, format sniffing with extension
+mismatch warnings, duplicate detection, and download-page platform
+detection.
 
 ## For AI assistants (optional)
 

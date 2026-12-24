@@ -1,4 +1,5 @@
 /target
+tools/native/build/
 *.zip
 *.tar
 *.tar.gz

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ZipFox 2.1.0 — Offline archive manager for Windows and Linux</title>
+  <meta name="description" content="ZipFox is an offline desktop archive manager for Windows and Linux. ZIP, 7Z, TAR and TAR.GZ with safe extraction, AES-256 encrypted 7Z, split/join and SHA-256 manifests. No accounts, no ads, no telemetry.">
+  <link rel="icon" href="../assets/zipfox-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="main.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="./" aria-label="ZipFox home">
+        <img src="../assets/zipfox-icon.svg" alt="" width="36" height="36">
+        <span>ZipFox</span>
+      </a>
+      <nav aria-label="Primary">
+        <ul class="nav-list">
+          <li><a href="#download">Download</a></li>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#safety">Safety</a></li>
+          <li><a href="https://github.com/thehackdesk/ZipFox">Source code</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-heading">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">Version 2.1.0 &middot; Windows &amp; Linux &middot; MIT license</p>
+          <h1 id="hero-heading">Archives, handled offline. Nothing leaves your machine.</h1>
+          <p class="lede">
+            ZipFox is a desktop archive manager written in Rust, with both a
+            graphical interface and a command-line tool. Open, create, test and
+            extract ZIP, 7Z, TAR and TAR.GZ files without an account, without
+            ads, and without telemetry.
+          </p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="#download">Download ZipFox</a>
+            <a class="button button-secondary" href="https://github.com/thehackdesk/ZipFox/releases/tag/v2.1.0">Release notes</a>
+          </div>
+          <ul class="hero-points">
+            <li>Works fully offline</li>
+            <li>Safe extraction by default</li>
+            <li>Open source, MIT licensed</li>
+          </ul>
+        </div>
+        <figure class="hero-shot">
+          <img src="../assets/gui-screenshot.png" width="980" height="640"
+               alt="ZipFox desktop window browsing a ZIP archive, listing two files with their sizes before anything is extracted.">
+          <figcaption>Inspect an archive first. Nothing is extracted until you say so.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section" id="download" aria-labelledby="download-heading">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="download-heading">Download</h2>
+          <p>Pick the package for your system. Every file below comes from the
+             <a href="https://github.com/thehackdesk/ZipFox/releases/tag/v2.1.0">v2.1.0 release</a> on GitHub.</p>
+        </div>
+
+        <div class="download-grid">
+          <article class="card" data-platform="windows">
+            <p class="card-tag">Windows</p>
+            <h3>Installer</h3>
+            <p>The standard setup program for 64-bit Windows.</p>
+            <p class="file-name"><code>ZipFox-windows-x64-setup.exe</code></p>
+            <a class="button button-primary button-block"
+               href="https://github.com/thehackdesk/ZipFox/releases/download/v2.1.0/ZipFox-windows-x64-setup.exe">Download installer</a>
+          </article>
+
+          <article class="card" data-platform="windows">
+            <p class="card-tag">Windows</p>
+            <h3>Portable ZIP</h3>
+            <p>No installation. Unpack it anywhere and run ZipFox from the folder.</p>
+            <p class="file-name"><code>ZipFox-windows-x64.zip</code></p>
+            <a class="button button-secondary button-block"
+               href="https://github.com/thehackdesk/ZipFox/releases/download/v2.1.0/ZipFox-windows-x64.zip">Download portable ZIP</a>
+          </article>
+
+          <article class="card" data-platform="linux">
+            <p class="card-tag">Linux</p>
+            <h3>Tarball</h3>
+            <p>64-bit Linux build as a compressed tar archive.</p>
+            <p class="file-name"><code>ZipFox-linux-x64.tar.gz</code></p>
+            <a class="button button-secondary button-block"
+               href="https://github.com/thehackdesk/ZipFox/releases/download/v2.1.0/ZipFox-linux-x64.tar.gz">Download Linux tarball</a>
+          </article>
+        </div>
+
+        <div class="note" role="note">
+          <h3>About the Windows SmartScreen warning</h3>
+          <p>
+            The Windows build is not code-signed, so Microsoft Defender SmartScreen
+            may warn that the publisher is unrecognized when you run the installer.
+            That warning appears for unsigned software in general; it is not a
+            detection of malware. If you would rather not take that on trust,
+            verify the download against the published checksums below, or build
+            ZipFox yourself from the
+            <a href="https://github.com/thehackdesk/ZipFox">source code</a>.
+          </p>
+        </div>
+
+        <div class="verify">
+          <h3>Verify your download</h3>
+          <p>
+            Download <a href="https://github.com/thehackdesk/ZipFox/releases/download/v2.1.0/SHA256SUMS">SHA256SUMS</a>
+            into the same folder as the file you downloaded, then run:
+          </p>
+          <div class="command-row">
+            <code id="checksum-command">sha256sum -c SHA256SUMS</code>
+            <button type="button" class="button button-small" id="copy-command" hidden>Copy</button>
+          </div>
+          <p class="copy-status" id="copy-status" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="features" aria-labelledby="features-heading">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="features-heading">What ZipFox does</h2>
+          <p>One small tool for the archive jobs that come up every day.</p>
+        </div>
+        <ul class="feature-grid">
+          <li>
+            <h3>Four formats</h3>
+            <p>Create and extract ZIP, 7Z, TAR and TAR.GZ archives from the same window or the same command line.</p>
+          </li>
+          <li>
+            <h3>Encrypted 7Z</h3>
+            <p>Protect 7Z archives with AES-256 encryption. The password is read from an environment variable, so it stays out of your shell history and process list.</p>
+          </li>
+          <li>
+            <h3>Split and join</h3>
+            <p>Split a large archive into parts for storage or transfer, then join the parts back into the original file.</p>
+          </li>
+          <li>
+            <h3>SHA-256 manifest</h3>
+            <p>Generate a SHA-256 manifest for an archive so you can prove later that the contents have not changed.</p>
+          </li>
+          <li>
+            <h3>GUI and CLI</h3>
+            <p>Browse and inspect archives in the desktop app, or script the same operations from the terminal. Both are built from the same Rust codebase.</p>
+          </li>
+          <li>
+            <h3>Private by design</h3>
+            <p>No accounts, no ads, no telemetry. ZipFox works offline and does not phone home.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="safety" aria-labelledby="safety-heading">
+      <div class="wrap safety-grid">
+        <div>
+          <h2 id="safety-heading">Extraction that refuses to be tricked</h2>
+          <p>
+            Archives from other people are untrusted input. ZipFox checks every
+            entry before writing anything to disk and refuses archives that try
+            to write outside the folder you chose.
+          </p>
+          <p>
+            If a check fails, extraction stops and ZipFox tells you why, instead
+            of quietly writing files where they do not belong.
+          </p>
+        </div>
+        <div>
+          <h3 class="safety-list-title">ZipFox refuses</h3>
+          <ul class="safety-list">
+            <li>Paths that escape the destination folder</li>
+            <li>Symbolic and hard links inside archives</li>
+            <li>Duplicate entries with the same name</li>
+            <li>Overwriting files that already exist</li>
+            <li>Decompression bombs that expand far beyond their packed size</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt" aria-labelledby="source-heading">
+      <div class="wrap source-row">
+        <div>
+          <h2 id="source-heading">Open source</h2>
+          <p>ZipFox is released under the MIT license. Read the code, report an
+             issue, or build it yourself.</p>
+        </div>
+        <a class="button button-secondary" href="https://github.com/thehackdesk/ZipFox">View the repository</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p class="footer-brand">
+        <img src="../assets/zipfox-icon.svg" alt="" width="24" height="24">
+        <span>ZipFox 2.1.0</span>
+      </p>
+      <nav aria-label="Footer">
+        <ul class="nav-list">
+          <li><a href="#download">Download</a></li>
+          <li><a href="https://github.com/thehackdesk/ZipFox/releases/tag/v2.1.0">Releases</a></li>
+          <li><a href="https://github.com/thehackdesk/ZipFox">Source code</a></li>
+        </ul>
+      </nav>
+      <p>MIT license. No accounts, no ads, no telemetry.</p>
+    </div>
+  </footer>
+</body>
+</html>
