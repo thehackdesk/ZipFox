@@ -16,10 +16,11 @@
 
 <p align="center"><strong>Pack files. Inspect archives. Extract strangers' files without letting them write wherever they want.</strong></p>
 
-ZipFox is a small, original, offline archive tool written in Rust. It
-creates and reads the open **ZIP**, **TAR** and **TAR.GZ** formats, tests
-archives before you trust them, splits large files into volumes, and treats
-extraction as a security boundary — not an afterthought.
+ZipFox is an original, offline **desktop archive manager for Windows and
+Linux**, written in Rust — with a full CLI sharing the same safe engine.
+It creates and reads the open **ZIP**, **7Z**, **TAR** and **TAR.GZ**
+formats, tests archives before you trust them, splits large files into
+volumes, and treats extraction as a security boundary — not an afterthought.
 
 <p align="center">
   <img src="assets/demo-animated.svg" alt="Animated ZipFox terminal demo" width="100%">
@@ -43,6 +44,34 @@ Most tools ask *"can I extract this?"* ZipFox first asks *"should I?"*
   writes a SHA-256 manifest for the archive and every file inside it.
 - **Atomic writes** — archives and joined files are written to a temporary
   sibling and renamed only when complete.
+
+## Download
+
+Grab the latest build from
+[GitHub Releases](https://github.com/thehackdesk/ZipFox/releases):
+
+| Platform | Package |
+|---|---|
+| Windows | `ZipFox-windows-x64-setup.exe` installer (per-user, no admin) or portable `.zip` |
+| Linux | `ZipFox-linux-x64.tar.gz` with a per-user `install.sh` |
+
+Every release ships `SHA256SUMS` so you can verify what you downloaded.
+No accounts, no ads, no telemetry — ZipFox never phones home.
+
+## Desktop app
+
+<p align="center">
+  <img src="assets/gui-screenshot.png" alt="ZipFox desktop app browsing an archive" width="100%">
+</p>
+
+Double-click an archive, or run `zipfox-desktop`, and ZipFox opens as a
+window: browse entries with search, drag files in to pack them, drag an
+archive in to inspect it, then extract or test with one click. Creating
+supports ZIP / 7Z / TAR.GZ, compression level, and AES-256 encryption
+for 7Z. Work runs off the UI thread, so the window never freezes.
+On Windows the installer adds Start Menu shortcuts and reversible
+**Open with ZipFox** / **Extract Here with ZipFox** Explorer entries;
+on Linux `install.sh` adds a launcher and **Open With** entry.
 
 ## Quickstart
 

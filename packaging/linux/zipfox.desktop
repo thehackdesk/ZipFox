@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=ZipFox
+GenericName=Archive Manager
+Comment=Create, inspect, test and safely extract ZIP, 7Z and TAR.GZ archives
+Exec=zipfox-desktop %f
+TryExec=zipfox-desktop
+Icon=zipfox
+Terminal=false
+Categories=Utility;Archiving;Compression;FileTools;
+Keywords=archive;zip;7z;tar;gzip;extract;compress;unpack;
+MimeType=application/zip;application/x-zip-compressed;application/x-7z-compressed;application/x-tar;application/gzip;application/x-gzip;application/x-compressed-tar;
+StartupNotify=true
