@@ -2,7 +2,7 @@
 name = "zipfox"
 version = "2.1.0"
 edition = "2021"
-description = "A safe, offline desktop archive manager for Windows and Linux — ZIP, 7Z and TAR.GZ with a GUI and CLI."
+description = "A safe, offline desktop archive manager for Windows and Linux — ZIP, 7Z, TAR and TAR.GZ with a GUI and CLI."
 license = "MIT"
 readme = "README.md"
 keywords = ["archive", "zip", "tar", "compression", "security"]

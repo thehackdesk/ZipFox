@@ -1,6 +1,6 @@
 ---
 name: zipfox
-description: Safely create, inspect, test, split and extract ZIP/7Z/TAR.GZ archives with ZipFox, a Rust desktop app + CLI (Windows/Linux) that refuses path escapes, links, duplicates, silent overwrites and decompression bombs. Use whenever handling an archive from any source, especially untrusted ones.
+description: Safely create, inspect, test, split and extract ZIP/7Z/TAR/TAR.GZ archives with ZipFox, a Rust desktop app + CLI (Windows/Linux) that refuses path escapes, links, duplicates, silent overwrites and decompression bombs. Use whenever handling an archive from any source, especially untrusted ones.
 ---
 
 # ZipFox
@@ -11,7 +11,7 @@ then use the `zipfox` binary.
 ## Commands
 
 ```bash
-zipfox create <archive.zip|archive.tar.gz> <input>... [--level 0-9] [--manifest]
+zipfox create <archive.zip|archive.7z|archive.tar|archive.tar.gz> <input>... [--level 0-9] [--manifest] [--encrypt]
 zipfox list <archive> [--json]
 zipfox info <archive>
 zipfox test <archive>

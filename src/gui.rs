@@ -589,7 +589,7 @@ impl ZipFoxApp {
         ui.separator();
         ui.horizontal(|ui| {
             ui.label("Format:");
-            for (id, label) in [("zip", "ZIP"), ("7z", "7Z"), ("tar.gz", "TAR.GZ")] {
+            for (id, label) in [("zip", "ZIP"), ("7z", "7Z"), ("tar", "TAR"), ("tar.gz", "TAR.GZ")] {
                 ui.selectable_value(&mut self.format, id.to_string(), label);
             }
             ui.separator();

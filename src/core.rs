@@ -1,8 +1,8 @@
 //! ZipFox — a safe, offline archive tool for open formats.
 //!
 //! Original clean-room implementation built on the public ZIP and TAR
-//! specifications through open-source Rust crates. It creates ZIP and
-//! TAR.GZ archives, inspects and tests archives, splits files into
+//! specifications through open-source Rust crates. It creates ZIP, 7Z,
+//! TAR and TAR.GZ archives, inspects and tests archives, splits files into
 //! volumes, and extracts with path-traversal, link, overwrite and
 //! decompression-bomb guards. It does not create proprietary formats.
 
@@ -41,7 +41,7 @@ pub fn usage() -> &'static str {
     "ZipFox — safe archives, no surprises.
 
 USAGE:
-  zipfox create <archive.zip|archive.7z|archive.tar.gz> <file-or-folder>... [--level 0-9] [--manifest] [--encrypt]
+  zipfox create <archive.zip|archive.7z|archive.tar|archive.tar.gz> <file-or-folder>... [--level 0-9] [--manifest] [--encrypt]
   zipfox list <archive> [--json]
   zipfox info <archive>
   zipfox test <archive>
@@ -299,7 +299,7 @@ pub fn walk(dir: &Path, prefix: &str, out: &mut Vec<(PathBuf, String)>) -> Res<(
     children.sort();
     for child in children {
         let meta = fs::symlink_metadata(&child)?;
-        let name = child.file_name().unwrap().to_string_lossy().to_string();
+        let name = child.file_name().unwrap_or_default().to_string_lossy().to_string();
         let arc = format!("{prefix}/{name}");
         if meta.file_type().is_symlink() {
             return Err(format!("refusing to archive symlink: {}", child.display()).into());
@@ -447,7 +447,7 @@ pub fn cmd_create(args: &[String]) -> Res<()> {
         }
         let manifest = format!(
             "{{\n  \"tool\": \"zipfox\",\n  \"archive\": \"{}\",\n  \"archive_sha256\": \"{}\",\n  \"entries\": [\n    {}\n  ]\n}}\n",
-            json_escape(&archive.file_name().unwrap().to_string_lossy()),
+            json_escape(&archive.file_name().unwrap_or_default().to_string_lossy()),
             digest,
             entries
         );
@@ -923,6 +923,39 @@ pub fn cmd_join(args: &[String]) -> Res<()> {
         .strip_suffix(".part001")
         .ok_or("first part must end in .part001")?
         .to_string();
+    // Refuse an incomplete set: if a later part exists while an earlier
+    // one is missing, joining would silently produce a truncated file.
+    {
+        let stem_path = Path::new(&stem);
+        let parent = stem_path.parent().filter(|p| !p.as_os_str().is_empty());
+        let base = stem_path
+            .file_name()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .to_string();
+        let mut highest = 0usize;
+        let mut present = HashSet::new();
+        if let Ok(entries) = fs::read_dir(parent.unwrap_or(Path::new("."))) {
+            for entry in entries.flatten() {
+                let name = entry.file_name().to_string_lossy().to_string();
+                if let Some(num) = name
+                    .strip_prefix(&format!("{base}.part"))
+                    .and_then(|s| s.parse::<usize>().ok())
+                {
+                    present.insert(num);
+                    highest = highest.max(num);
+                }
+            }
+        }
+        for n in 1..=highest {
+            if !present.contains(&n) {
+                return Err(format!(
+                    "missing part: {stem}.part{n:03} — refusing to join an incomplete set"
+                )
+                .into());
+            }
+        }
+    }
     let tmp = out_path.with_extension("zipfox-tmp");
     let mut out = File::create(&tmp)?;
     let mut index = 1usize;

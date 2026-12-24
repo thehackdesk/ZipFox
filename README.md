@@ -16,7 +16,7 @@
   <img src="https://img.shields.io/badge/platforms-Windows%20%7C%20Linux-22d3ee" alt="Windows and Linux">
   <img src="https://img.shields.io/badge/formats-ZIP%20%7C%207Z%20%7C%20TAR%20%7C%20TAR.GZ-a78bfa" alt="ZIP, 7Z, TAR and TAR.GZ">
   <img src="https://img.shields.io/badge/offline-always-34d399" alt="Always offline">
-  <img src="https://img.shields.io/badge/tests-10%2F10-34d399" alt="Tests 10 of 10 passing">
+  <img src="https://img.shields.io/badge/tests-12%2F12-34d399" alt="Tests 12 of 12 passing">
 </p>
 
 <p align="center">
@@ -29,7 +29,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/gui-preview.svg" alt="ZipFox desktop app browsing an archive" width="100%">
+  <img src="assets/gui-screenshot.png" alt="ZipFox desktop app browsing an archive" width="100%">
 </p>
 
 ZipFox creates, inspects, tests, and safely extracts archives. Most tools
@@ -52,9 +52,10 @@ from someone else cannot write wherever it wants.
 
 ## Download
 
-Packaged builds are published on the
-[GitHub Releases page](https://github.com/thehackdesk/ZipFox/releases).
-When a release is available, it contains:
+Download the latest packaged build from the
+[**ZipFox 2.1.0 release**](https://github.com/thehackdesk/ZipFox/releases/tag/v2.1.0)
+(all releases: [GitHub Releases](https://github.com/thehackdesk/ZipFox/releases)).
+It contains:
 
 | Platform | Package |
 |---|---|
@@ -68,9 +69,10 @@ downloaded:
 sha256sum --check SHA256SUMS
 ```
 
-> **No packaged release yet?** Until the first release is published, build
-> ZipFox from source (below) or download the
-> [source archive](https://github.com/thehackdesk/ZipFox/archive/refs/heads/main.zip).
+> **Windows SmartScreen:** the Windows binaries are not code-signed yet,
+> so SmartScreen may warn on first run. Verify the download against
+> `SHA256SUMS`, then choose **More info → Run anyway**. Prefer to build it
+> yourself? See [Build from source](#build-from-source) below.
 
 ### Build from source
 
@@ -102,7 +104,7 @@ Double-click an archive, or run `zipfox-desktop`, and ZipFox opens as a
 window:
 
 - **Browse** — inspect entries with search before extracting anything.
-- **Create** — drag files in to pack them as ZIP, 7Z, or TAR.GZ, choose a
+- **Create** — drag files in to pack them as ZIP, 7Z, TAR, or TAR.GZ, choose a
   compression level, and optionally encrypt 7Z archives with AES-256.
 - **Extract / Test** — one click, with the same safety checks as the CLI.
 - Work runs off the UI thread, so the window never freezes.
@@ -143,10 +145,11 @@ zipfox extract vault.7z --out ./restored
 ```
 
 ```powershell
-# Windows PowerShell
+# Windows PowerShell (portable zip: the CLI is zipfox-cli.exe;
+# the installer installs the GUI app ZipFox.exe only)
 $env:ZIPFOX_PASSWORD = 'choose-a-strong-password'
-.\zipfox.exe create vault.7z .\documents --encrypt
-.\zipfox.exe extract vault.7z --out .\restored
+.\zipfox-cli.exe create vault.7z .\documents --encrypt
+.\zipfox-cli.exe extract vault.7z --out .\restored
 ```
 
 ## Commands
@@ -209,22 +212,25 @@ zipfox extract mystery.zip --dry-run
 - Windows builds are not code-signed yet, so SmartScreen may warn on first
   run. Verify the download against `SHA256SUMS` before running it.
 
-## Agent skill
-
-`skill/zipfox/` contains an agent skill that teaches an AI assistant to
-inspect and test an archive before extracting it, and to report refusals
-plainly instead of working around them. `agent/zipfox.agent.md` defines
-the same guardrails as a standalone agent brief.
-
 ## Tests
 
 ```bash
 cargo test
 ```
 
-10 tests cover path-escape refusal, ZIP, 7Z, and TAR.GZ round-trips,
-manifest creation, overwrite refusal, split/join integrity, and
+12 tests cover path-escape refusal, ZIP, 7Z, TAR, and TAR.GZ round-trips,
+manifest creation, overwrite refusal, split/join integrity
+(including a missing-part refusal), and
 corrupt-archive failure.
+
+## For AI assistants (optional)
+
+ZipFox itself is a desktop application and command-line tool — not a
+skill or an agent. If you use an AI assistant, `skill/zipfox/` contains an
+optional agent skill that teaches it to inspect and test an archive before
+extracting it, and to report refusals plainly instead of working around
+them. `agent/zipfox.agent.md` defines the same guardrails as a standalone
+agent brief.
 
 ## Contributing
 

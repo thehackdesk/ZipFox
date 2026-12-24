@@ -183,3 +183,52 @@ fn sevenz_encrypted_roundtrip() {
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     assert!(dest.join("secret.txt").exists());
 }
+
+#[test]
+fn tar_roundtrip() {
+    let dir = scratch("tar");
+    fs::write(dir.join("one.txt"), "one ".repeat(300)).unwrap();
+    let archive = dir.join("out.tar");
+    let (ok, msg) = run(&[
+        "create",
+        archive.to_str().unwrap(),
+        dir.join("one.txt").to_str().unwrap(),
+    ]);
+    assert!(ok, "{msg}");
+    let (ok, msg) = run(&["test", archive.to_str().unwrap()]);
+    assert!(ok && msg.contains("OK"), "{msg}");
+    let out = dir.join("x");
+    let (ok, msg) = run(&[
+        "extract",
+        archive.to_str().unwrap(),
+        "--out",
+        out.to_str().unwrap(),
+    ]);
+    assert!(ok, "{msg}");
+    assert!(out.join("one.txt").exists());
+}
+
+#[test]
+fn join_missing_part_refused() {
+    let dir = scratch("joinmissing");
+    let data: Vec<u8> = (0..50_000u32).map(|i| (i % 251) as u8).collect();
+    fs::write(dir.join("big.bin"), &data).unwrap();
+    let (ok, msg) = run(&[
+        "split",
+        dir.join("big.bin").to_str().unwrap(),
+        "--size-kb",
+        "16",
+    ]);
+    assert!(ok, "{msg}");
+    // Remove a middle part: join must refuse, not truncate silently.
+    fs::remove_file(dir.join("big.bin.part002")).unwrap();
+    let joined = dir.join("joined.bin");
+    let (ok, msg) = run(&[
+        "join",
+        dir.join("big.bin.part001").to_str().unwrap(),
+        "--out",
+        joined.to_str().unwrap(),
+    ]);
+    assert!(!ok && msg.contains("missing part"), "{msg}");
+    assert!(!joined.exists());
+}
