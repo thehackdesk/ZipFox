@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" role="img" aria-label="ZipFox desktop app browsing an archive safely">
+  <title>ZipFox desktop app</title>
+  <desc>The ZipFox window browsing an archive, with Open, Create, Extract and Test actions.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d2b33"/><stop offset="1" stop-color="#071417"/>
+    </linearGradient>
+    <linearGradient id="fox" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffb347"/><stop offset="1" stop-color="#e85d04"/>
+    </linearGradient>
+    <style>
+      .ui{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+      .title{font-size:34px;font-weight:700;fill:#ff8c42}
+      .sub{font-size:16px;fill:#9fb8bd}
+      .btn{font-size:17px;font-weight:600;fill:#e8f1f2}
+      .tab{font-size:18px;font-weight:600;fill:#cfe0e2}
+      .meta{font-size:17px;fill:#9fb8bd}
+      .head{font-size:16px;font-weight:700;fill:#7fd1c8;letter-spacing:.08em}
+      .row{font-size:19px;fill:#e8f1f2}
+      .dim{font-size:19px;fill:#9fb8bd}
+      .status{font-size:17px;fill:#9fb8bd}
+      .safe{font-size:16px;font-weight:700;fill:#34d399}
+    </style>
+  </defs>
+  <rect width="1200" height="720" rx="28" fill="url(#bg)"/>
+  <rect x="36" y="36" width="1128" height="648" rx="20" fill="#0a1d22" stroke="#1e4048" stroke-width="2"/>
+  <!-- Header -->
+  <g transform="translate(64,58)">
+    <rect width="72" height="72" rx="16" fill="#123a42"/>
+    <path d="M14 18 L30 30 L36 26 L42 30 L58 18 L56 40 L46 58 L36 64 L26 58 L16 40 Z" fill="url(#fox)"/>
+    <path d="M22 44 L36 56 L50 44 L44 58 L36 62 L28 58 Z" fill="#fff4e6"/>
+    <circle cx="28" cy="40" r="2.6" fill="#201005"/><circle cx="44" cy="40" r="2.6" fill="#201005"/>
+  </g>
+  <text x="156" y="92" class="ui title">ZipFox</text>
+  <text x="157" y="120" class="ui sub">Safe archives, no surprises — offline, open source</text>
+  <g class="ui btn" text-anchor="middle">
+    <rect x="600" y="66" width="150" height="46" rx="10" fill="#17333a" stroke="#2a545e"/>
+    <text x="675" y="96">Open archive</text>
+    <rect x="764" y="66" width="158" height="46" rx="10" fill="#17333a" stroke="#2a545e"/>
+    <text x="843" y="96">Create archive</text>
+    <rect x="936" y="66" width="118" height="46" rx="10" fill="#0f766e"/>
+    <text x="995" y="96">Extract…</text>
+    <rect x="1068" y="66" width="68" height="46" rx="10" fill="#17333a" stroke="#2a545e"/>
+    <text x="1102" y="96">Test</text>
+  </g>
+  <line x1="36" y1="146" x2="1164" y2="146" stroke="#1e4048" stroke-width="2"/>
+  <!-- Tabs -->
+  <rect x="56" y="162" width="104" height="40" rx="9" fill="#0f766e"/>
+  <text x="108" y="189" class="ui tab" text-anchor="middle">Browse</text>
+  <text x="206" y="189" class="ui tab" text-anchor="middle" fill="#9fb8bd">Create</text>
+  <text x="56" y="244" class="ui row" font-weight="700">project-backup.zip</text>
+  <text x="292" y="244" class="ui meta">5 entries · 18.4 MB unpacked</text>
+  <rect x="760" y="218" width="376" height="40" rx="10" fill="#071417" stroke="#2a545e"/>
+  <text x="780" y="244" class="ui meta">Search entries…</text>
+  <line x1="56" y1="278" x2="1144" y2="278" stroke="#1e4048" stroke-width="2"/>
+  <!-- Table -->
+  <g class="ui">
+    <text x="56" y="312" class="head">NAME</text>
+    <text x="820" y="312" class="head">SIZE</text>
+    <text x="980" y="312" class="head">PACKED</text>
+    <rect x="48" y="330" width="1104" height="52" rx="10" fill="#10262c"/>
+    <text x="56" y="364" class="row">documents/report.pdf</text>
+    <text x="820" y="364" class="dim">8.2 MB</text><text x="980" y="364" class="dim">7.9 MB</text>
+    <text x="56" y="424" class="row">photos/team.jpg</text>
+    <text x="820" y="424" class="dim">6.1 MB</text><text x="980" y="424" class="dim">6.0 MB</text>
+    <rect x="48" y="444" width="1104" height="52" rx="10" fill="#10262c"/>
+    <text x="56" y="478" class="row">notes/readme.txt</text>
+    <text x="820" y="478" class="dim">12 KB</text><text x="980" y="478" class="dim">4 KB</text>
+    <text x="56" y="538" class="row">data/export.csv</text>
+    <text x="820" y="538" class="dim">3.9 MB</text><text x="980" y="538" class="dim">812 KB</text>
+    <rect x="48" y="558" width="1104" height="52" rx="10" fill="#10262c"/>
+    <text x="56" y="592" class="row">config/settings.json</text>
+    <text x="820" y="592" class="dim">48 KB</text><text x="980" y="592" class="dim">9 KB</text>
+  </g>
+  <line x1="36" y1="630" x2="1164" y2="630" stroke="#1e4048" stroke-width="2"/>
+  <circle cx="66" cy="658" r="7" fill="#34d399"/>
+  <text x="84" y="664" class="ui safe">Safe to inspect</text>
+  <text x="252" y="664" class="ui status">Nothing has been extracted yet. Test the archive before you trust it.</text>
+</svg>

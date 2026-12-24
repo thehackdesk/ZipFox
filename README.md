@@ -1,153 +1,212 @@
 <p align="center">
-  <img src="assets/zipfox-icon.svg" alt="ZipFox glossy fox logo" width="180">
+  <img src="assets/zipfox-icon.svg" alt="ZipFox logo" width="160">
 </p>
 
+<h1 align="center">ZipFox</h1>
+
 <p align="center">
-  <img src="assets/banner-animated.svg" alt="ZipFox — safe archives, no surprises" width="100%">
+  <strong>Safe archives, no surprises.</strong><br>
+  An offline desktop archive manager for Windows and Linux, written in Rust —
+  with a full command-line interface sharing the same safe engine.
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/license-MIT-34d399" alt="MIT license">
   <img src="https://img.shields.io/badge/Rust-stable-f472b6" alt="Rust stable">
-  <img src="https://img.shields.io/badge/formats-ZIP%20%7C%207Z%20%7C%20TAR.GZ-22d3ee" alt="ZIP, 7Z and TAR.GZ">
-  <img src="https://img.shields.io/badge/offline-always-a78bfa" alt="Offline">
-  <img src="https://img.shields.io/badge/tests-10%2F10-34d399" alt="Tests 10/10">
+  <img src="https://img.shields.io/badge/platforms-Windows%20%7C%20Linux-22d3ee" alt="Windows and Linux">
+  <img src="https://img.shields.io/badge/formats-ZIP%20%7C%207Z%20%7C%20TAR%20%7C%20TAR.GZ-a78bfa" alt="ZIP, 7Z, TAR and TAR.GZ">
+  <img src="https://img.shields.io/badge/offline-always-34d399" alt="Always offline">
+  <img src="https://img.shields.io/badge/tests-10%2F10-34d399" alt="Tests 10 of 10 passing">
 </p>
-
-<p align="center"><strong>Pack files. Inspect archives. Extract strangers' files without letting them write wherever they want.</strong></p>
-
-ZipFox is an original, offline **desktop archive manager for Windows and
-Linux**, written in Rust — with a full CLI sharing the same safe engine.
-It creates and reads the open **ZIP**, **7Z**, **TAR** and **TAR.GZ**
-formats, tests archives before you trust them, splits large files into
-volumes, and treats extraction as a security boundary — not an afterthought.
 
 <p align="center">
-  <img src="assets/demo-animated.svg" alt="Animated ZipFox terminal demo" width="100%">
+  <a href="#download"><strong>Download</strong></a> ·
+  <a href="#desktop-app"><strong>Desktop app</strong></a> ·
+  <a href="#quickstart"><strong>Quickstart</strong></a> ·
+  <a href="#commands"><strong>Commands</strong></a> ·
+  <a href="#safety-model"><strong>Safety model</strong></a> ·
+  <a href="#honest-limits"><strong>Honest limits</strong></a>
 </p>
 
-## Why another archive tool?
+<p align="center">
+  <img src="assets/gui-preview.svg" alt="ZipFox desktop app browsing an archive" width="100%">
+</p>
 
-Most tools ask *"can I extract this?"* ZipFox first asks *"should I?"*
+ZipFox creates, inspects, tests, and safely extracts archives. Most tools
+ask *"can I extract this?"* ZipFox first asks *"should I?"* — every entry
+is validated before a single byte lands on disk, so an archive you received
+from someone else cannot write wherever it wants.
 
-- **Path escapes refused** — absolute paths, `..`, drive-qualified names,
-  backslash tricks, Windows reserved names and alternate-data-stream colons.
-- **Links and special files refused** — symlinks, hard links, devices and
-  FIFOs never materialize on your disk, and extraction never writes through
-  a pre-existing symlink.
-- **Decompression bombs capped** — total unpacked size and compression
-  ratio limits, enforced on the actual streamed bytes, not on headers that
-  can lie.
-- **No silent overwrites, no duplicate entries** — including case-only
-  duplicates that collide on common filesystems.
-- **Verified output** — `test` reads every entry end to end; `--manifest`
-  writes a SHA-256 manifest for the archive and every file inside it.
-- **Atomic writes** — archives and joined files are written to a temporary
-  sibling and renamed only when complete.
+## Highlights
+
+| | |
+|---|---|
+| **Desktop + CLI** | A native window for browsing, creating, extracting, and testing archives — and the same engine on the command line for scripts and automation. |
+| **Open formats** | Create, read, and extract ZIP, 7Z, TAR, and TAR.GZ archives. |
+| **Encrypted 7Z** | AES-256 encryption with the password read from an environment variable, never from a command-line argument. |
+| **Safe extraction** | Path escapes, links, special files, duplicate entries, silent overwrites, and decompression bombs are refused. |
+| **Verified output** | `test` reads every entry end to end; `--manifest` writes a SHA-256 manifest for the archive and every file inside it. |
+| **Split and join** | Break large files into numbered volumes and rejoin them with hash verification. |
+| **Offline by design** | No accounts, no ads, no telemetry. ZipFox never phones home. |
 
 ## Download
 
-Grab the latest build from
-[GitHub Releases](https://github.com/thehackdesk/ZipFox/releases):
+Packaged builds are published on the
+[GitHub Releases page](https://github.com/thehackdesk/ZipFox/releases).
+When a release is available, it contains:
 
 | Platform | Package |
 |---|---|
-| Windows | `ZipFox-windows-x64-setup.exe` installer (per-user, no admin) or portable `.zip` |
-| Linux | `ZipFox-linux-x64.tar.gz` with a per-user `install.sh` |
+| Windows (x86_64) | `ZipFox-windows-x64-setup.exe` — per-user installer, no administrator rights needed — or the portable `ZipFox-windows-x64.zip` |
+| Linux (x86_64) | `ZipFox-linux-x64.tar.gz` with a per-user `install.sh` |
 
-Every release ships `SHA256SUMS` so you can verify what you downloaded.
-No accounts, no ads, no telemetry — ZipFox never phones home.
+Every release ships a `SHA256SUMS` file so you can verify what you
+downloaded:
+
+```bash
+sha256sum --check SHA256SUMS
+```
+
+> **No packaged release yet?** Until the first release is published, build
+> ZipFox from source (below) or download the
+> [source archive](https://github.com/thehackdesk/ZipFox/archive/refs/heads/main.zip).
+
+### Build from source
+
+You need a stable [Rust toolchain](https://rustup.rs/).
+
+```bash
+git clone https://github.com/thehackdesk/ZipFox.git
+cd ZipFox
+cargo build --release
+```
+
+This produces two binaries in `target/release/`:
+
+- `zipfox` — the command-line tool; run it with no arguments (or `zipfox gui`) to open the desktop app.
+- `zipfox-desktop` — the desktop app on its own, with no console window on Windows.
+
+On Linux, install for your user only (no root required):
+
+```bash
+./packaging/linux/install.sh
+```
+
+On Windows, the installer adds Start Menu shortcuts and reversible
+**Open with ZipFox** / **Extract Here with ZipFox** Explorer entries.
 
 ## Desktop app
 
-<p align="center">
-  <img src="assets/gui-screenshot.png" alt="ZipFox desktop app browsing an archive" width="100%">
-</p>
-
 Double-click an archive, or run `zipfox-desktop`, and ZipFox opens as a
-window: browse entries with search, drag files in to pack them, drag an
-archive in to inspect it, then extract or test with one click. Creating
-supports ZIP / 7Z / TAR.GZ, compression level, and AES-256 encryption
-for 7Z. Work runs off the UI thread, so the window never freezes.
-On Windows the installer adds Start Menu shortcuts and reversible
-**Open with ZipFox** / **Extract Here with ZipFox** Explorer entries;
-on Linux `install.sh` adds a launcher and **Open With** entry.
+window:
+
+- **Browse** — inspect entries with search before extracting anything.
+- **Create** — drag files in to pack them as ZIP, 7Z, or TAR.GZ, choose a
+  compression level, and optionally encrypt 7Z archives with AES-256.
+- **Extract / Test** — one click, with the same safety checks as the CLI.
+- Work runs off the UI thread, so the window never freezes.
 
 ## Quickstart
 
 ```bash
-git clone https://github.com/thehackdesk/ZipFox
-cd ZipFox
-cargo build --release
+# Pack a folder, with a SHA-256 manifest
+zipfox create release.zip ./project --manifest
 
-./target/release/zipfox create release.zip ./project --manifest
-./target/release/zipfox list release.zip
-./target/release/zipfox test release.zip
-./target/release/zipfox extract release.zip --out ./restored
-./target/release/zipfox demo
+# Inspect before you trust it
+zipfox list release.zip
+zipfox info release.zip
+zipfox test release.zip
+
+# Extract safely
+zipfox extract release.zip --out ./restored
+
+# End-to-end self-check in a temporary folder
+zipfox demo
 ```
 
-7Z and TAR.GZ work the same way. For an encrypted 7Z archive, set the
-password in the environment so it never appears in shell history or a
-process list:
+7Z and TAR.GZ work the same way:
 
 ```bash
-ZIPFOX_PASSWORD='choose-a-strong-one' zipfox create vault.7z ./secrets --encrypt
-ZIPFOX_PASSWORD='choose-a-strong-one' zipfox extract vault.7z --out ./opened
+zipfox create backup.tar.gz ./documents --level 9
+zipfox info backup.tar.gz
 ```
 
+For an encrypted 7Z archive, set the password in the environment so it
+never appears in shell history or a process list:
+
 ```bash
-./target/release/zipfox create backup.tar.gz ./documents --level 9
-./target/release/zipfox info backup.tar.gz
+# Linux / macOS
+export ZIPFOX_PASSWORD='choose-a-strong-password'
+zipfox create vault.7z ./documents --encrypt
+zipfox extract vault.7z --out ./restored
+```
+
+```powershell
+# Windows PowerShell
+$env:ZIPFOX_PASSWORD = 'choose-a-strong-password'
+.\zipfox.exe create vault.7z .\documents --encrypt
+.\zipfox.exe extract vault.7z --out .\restored
 ```
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `create <archive.zip\|archive.tar.gz> <input>... [--level 0-9] [--manifest]` | Pack files/folders, sorted for reproducible order |
-| `list <archive> [--json]` | Show entries and unpacked sizes |
-| `info <archive>` | Format, entry count, sizes, ratio, SHA-256 |
-| `test <archive>` | Read and verify every entry; refuse unsafe names/links |
-| `extract <archive> [--out DIR] [--force] [--dry-run]` | Safe extraction with bomb limits |
-| `hash <file>` | Print the SHA-256 of any file |
-| `split <file> --size-mb N` | Split into `.part001`, `.part002`, … volumes |
-| `join <file.part001> --out <file>` | Rejoin volumes, print the result hash |
-| `demo` | End-to-end self-check in a temp folder |
+| `zipfox gui [archive]` | Open the desktop app (also: no arguments) |
+| `zipfox create <archive.zip\|archive.7z\|archive.tar\|archive.tar.gz> <input>... [--level 0-9] [--manifest] [--encrypt]` | Pack files and folders in sorted, reproducible order |
+| `zipfox list <archive> [--json]` | Show entries and unpacked sizes |
+| `zipfox info <archive>` | Format, entry count, sizes, ratio, and SHA-256 |
+| `zipfox test <archive>` | Read and verify every entry; refuse unsafe names and links |
+| `zipfox extract <archive> [--out DIR] [--force] [--dry-run] [--max-total-mb N] [--max-ratio N]` | Safe extraction with decompression-bomb limits |
+| `zipfox hash <file>` | Print the SHA-256 of any file |
+| `zipfox split <file> (--size-kb N \| --size-mb N)` | Split into `.part001`, `.part002`, … volumes |
+| `zipfox join <file.part001> --out <file> [--force]` | Rejoin volumes and print the result hash |
+| `zipfox demo` | End-to-end self-check in a temporary folder |
+| `zipfox --version` | Print the version |
 
-Extraction limits default to 2 GB unpacked and a 100x compression ratio.
-Tune them per archive:
+Extraction defaults to a 2 GB unpacked-size limit and a 100x compression
+ratio. Tune them per archive, or preview without writing anything:
 
 ```bash
 zipfox extract big.zip --out ./safe --max-total-mb 8192 --max-ratio 200
 zipfox extract mystery.zip --dry-run
 ```
 
-## How it works
+## Safety model
 
 <p align="center">
   <img src="assets/architecture.svg" alt="ZipFox safety pipeline" width="100%">
 </p>
 
-1. **Inspect** — format is detected from magic bytes, not just the filename.
-2. **Validate** — every entry name, duplicate, link type and declared size
-   is checked before a single byte lands on disk.
-3. **Stream** — extraction counts actual bytes written and aborts past the
-   limit, deleting the partial file.
-4. **Verify** — ZIP CRCs are checked while reading; manifests pin SHA-256
-   hashes you can compare later.
+1. **Inspect** — the format is detected from magic bytes, not just the filename.
+2. **Validate** — every entry name, duplicate, link type, and declared size
+   is checked before extraction begins:
+   - absolute paths, `..` escapes, drive-qualified names, backslash tricks,
+     Windows reserved names, and alternate-data-stream colons are refused;
+   - symlinks, hard links, devices, and FIFOs never materialize on disk,
+     and extraction never writes through a pre-existing symlink;
+   - duplicate entries — including case-only duplicates that collide on
+     common filesystems — are refused, as are silent overwrites.
+3. **Stream** — extraction counts the actual bytes written (not headers
+   that can lie) and aborts past the size or ratio limit, deleting the
+   partial file.
+4. **Verify** — ZIP CRCs are checked while reading, and manifests pin
+   SHA-256 hashes you can compare later. Archives and joined files are
+   written to a temporary sibling and renamed only when complete.
 
 ## Honest limits
 
-- ZipFox creates open formats only. It does not create proprietary
+- ZipFox works with open formats only. It does not create proprietary
   archive formats, and it is not affiliated with any commercial archiver.
-- Encryption is available for 7Z archives (`--encrypt`, AES-256, password
-  read from the `ZIPFOX_PASSWORD` environment variable — never from a
-  command-line argument). ZIP and TAR.GZ creation is unencrypted.
+- Encryption is available for 7Z archives only (`--encrypt`, AES-256,
+  password from the `ZIPFOX_PASSWORD` environment variable). ZIP and
+  TAR.GZ creation is unencrypted.
 - Extraction is deliberately strict: archives containing links or special
   files are refused rather than partially extracted.
-- Permissions and ownership from archives are not restored. That is a
+- Permissions and ownership stored in archives are not restored. That is a
   security choice, not an oversight.
+- Windows builds are not code-signed yet, so SmartScreen may warn on first
+  run. Verify the download against `SHA256SUMS` before running it.
 
 ## Agent skill
 
@@ -162,16 +221,18 @@ the same guardrails as a standalone agent brief.
 cargo test
 ```
 
-10 tests: path-escape refusal, ZIP, 7Z and TAR.GZ round-trips, manifest
-creation, overwrite refusal, split/join integrity and corrupt-archive
-failure.
+10 tests cover path-escape refusal, ZIP, 7Z, and TAR.GZ round-trips,
+manifest creation, overwrite refusal, split/join integrity, and
+corrupt-archive failure.
 
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Safety changes need a malicious
-fixture test; format changes need a round-trip test.
+fixture test; format changes need a round-trip test. Everything in this
+project — interface text, command output, documentation, examples, and
+comments — is written in English.
 
 ## License
 
-MIT — see [LICENSE](LICENSE). Built on the open-source `zip`, `sevenz-rust2`, `tar`,
-`flate2` and `sha2` crates.
+MIT — see [LICENSE](LICENSE). Built on the open-source `zip`,
+`sevenz-rust2`, `tar`, `flate2`, and `sha2` crates.
