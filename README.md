@@ -226,6 +226,9 @@ use ZipFox, and none changes the download size.
 | `tools/catalog.py` + `tools/schema.sql` | Python + SQL | Indexes archives and their entries into a SQLite catalog you can search (`add`, `list`, `search`, `stats`). |
 | `tools/native/zipfox-sniff.c` | C | Identifies a file's real format from magic bytes and warns when the extension disagrees with the content. |
 | `tools/native/zipfox-dupes.cpp` | C++ | Finds duplicate files in a folder before you archive it, with parallel hashing and byte-for-byte confirmation. |
+| `tools/go/` | Go | `zipfox-hash`: parallel SHA-256 hashing of files and folders in `sha256sum` format, so you can prove a folder survived archiving unchanged. |
+| `tools/java/ZipFoxInspect.java` | Java | Lists ZIP/JAR entries with sizes and CRC values and warns about unsafe entry names. Single file, no dependencies. |
+| `tools/csharp/` | C# | `zipfox-list`: lists ZIP entries, prints the archive SHA-256, and warns about unsafe entry names. Handy on Windows, where .NET is already present. |
 | `website/` | TypeScript, JavaScript, HTML, CSS | The download page. TypeScript source in `website/src/main.ts` compiles to the committed `website/main.js`; the page works without JavaScript. |
 
 ```bash
@@ -240,6 +243,15 @@ python3 tools/catalog.py search catalog.db invoice
 make -C tools/native
 tools/native/build/zipfox-sniff mystery.zip
 tools/native/build/zipfox-dupes ./documents
+
+# Parallel folder hashing (Go)
+go run -C tools/go . ../../documents > before.sha256
+
+# Archive inspection (Java, single file)
+java tools/java/ZipFoxInspect.java backup.zip
+
+# Archive listing (C# / .NET)
+dotnet run --project tools/csharp -- backup.zip
 ```
 
 ## Tests
@@ -249,6 +261,7 @@ cargo test
 python3 tools/test_companions.py
 make -C tools/native test
 bun test website/test/main.test.ts
+go test -C tools/go ./... && go vet -C tools/go ./...
 ```
 
 12 Rust tests cover path-escape refusal, ZIP, 7Z, TAR, and TAR.GZ
@@ -256,8 +269,9 @@ round-trips, manifest creation, overwrite refusal, split/join integrity
 (including a missing-part refusal), and corrupt-archive failure. The
 companion suites cover release verification (including a corrupted-file
 failure), catalog add/search/stats, format sniffing with extension
-mismatch warnings, duplicate detection, and download-page platform
-detection.
+mismatch warnings, duplicate detection, download-page platform
+detection, and parallel hashing. The Java and C# inspectors are
+smoke-tested against safe and unsafe-name archives.
 
 ## For AI assistants (optional)
 

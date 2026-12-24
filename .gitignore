@@ -1,5 +1,8 @@
 /target
 tools/native/build/
+tools/csharp/bin/
+tools/csharp/obj/
+*.class
 *.zip
 *.tar
 *.tar.gz
