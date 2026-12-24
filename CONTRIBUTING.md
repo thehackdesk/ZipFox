@@ -62,5 +62,5 @@ contains the GUI only and is built when `makensis` is on `PATH`.
 
 Pushing a `v*` tag runs the release workflow. The tag's base version
 must match `version` in `Cargo.toml` or the workflow fails before
-building; a pre-release suffix such as `v2.1.0-rc1` is allowed and is
+building; a pre-release suffix such as `v2.1.1-rc1` is allowed and is
 stripped for the numeric Windows version resource.

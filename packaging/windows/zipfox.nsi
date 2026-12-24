@@ -6,7 +6,7 @@
 ;
 ; Build examples (run from the repository root):
 ;   makensis packaging\windows\zipfox.nsi
-;   makensis /DVERSION=2.1.0 /DVI_VERSION=2.1.0.0 ^
+;   makensis /DVERSION=2.1.1 /DVI_VERSION=2.1.1.0 ^
 ;            /DEXE_PATH=..\..\target\x86_64-pc-windows-gnu\release\zipfox-desktop.exe ^
 ;            /DOUTFILE=..\..\dist\ZipFox-windows-x64-setup.exe packaging\windows\zipfox.nsi
 ;
@@ -16,7 +16,7 @@
 ;
 ; Overridable defines:
 ;   VERSION     Product version as x.y.z, may carry a pre-release suffix
-;               such as 2.1.0-rc1                  (default: 2.1.0)
+;               such as 2.1.1-rc1                  (default: 2.1.1)
 ;   VI_VERSION  Numeric x.y.z.w form for VIProductVersion; strip any
 ;               pre-release suffix and pad with zeros (default: VERSION.0,
 ;               which assumes VERSION is plain x.y.z)
@@ -31,7 +31,7 @@ SetCompressor /SOLID lzma
 !include "LogicLib.nsh"
 
 !ifndef VERSION
-  !define VERSION "2.1.0"
+  !define VERSION "2.1.1"
 !endif
 !ifndef VI_VERSION
   !define VI_VERSION "${VERSION}.0"

@@ -3912,7 +3912,7 @@ dependencies = [
 
 [[package]]
 name = "zipfox"
-version = "2.1.0"
+version = "2.1.1"
 dependencies = [
  "eframe",
  "flate2",

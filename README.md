@@ -53,7 +53,7 @@ from someone else cannot write wherever it wants.
 ## Download
 
 Download the latest packaged build from the
-[**ZipFox 2.1.0 release**](https://github.com/thehackdesk/ZipFox/releases/tag/v2.1.0)
+[**ZipFox 2.1.1 release**](https://github.com/thehackdesk/ZipFox/releases/tag/v2.1.1)
 (all releases: [GitHub Releases](https://github.com/thehackdesk/ZipFox/releases)).
 It contains:
 
