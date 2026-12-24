@@ -1,32 +1,60 @@
 name: release
 
 # Push a version tag to publish a release, for example:
-#   git tag v2.1.0 && git push origin v2.1.0
+#   git tag v2.1.1 && git push origin v2.1.1
+# The tag's base version must match the version in Cargo.toml. A
+# pre-release suffix is allowed (for example v2.1.1-rc1); it is stripped
+# for the numeric Windows version resource.
 "on":
   push:
     tags:
       - "v*"
 
+# Only the release job below may write to the repository.
 permissions:
-  contents: write
+  contents: read
 
 env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  verify-version:
+    name: Verify tag matches Cargo.toml
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compare tag version with Cargo.toml
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME#v}"
+          base="${tag%%-*}"
+          base="${base%%+*}"
+          cargo_version="$(sed -n 's/^version[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' Cargo.toml | head -n 1)"
+          echo "tag: $GITHUB_REF_NAME (base $base)"
+          echo "Cargo.toml version: $cargo_version"
+          if [ -z "$cargo_version" ] || [ "$base" != "$cargo_version" ]; then
+            echo "::error::Tag base version '$base' does not match Cargo.toml version '$cargo_version'. Bump Cargo.toml or retag."
+            exit 1
+          fi
+
   linux:
     name: Linux x86_64
-    runs-on: ubuntu-latest
+    needs: verify-version
+    # Pinned to the older LTS so the tarball keeps a low glibc floor
+    # (glibc 2.35); building on a newer image would raise the minimum.
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
 
       - uses: dtolnay/rust-toolchain@stable
 
       - name: Test
-        run: cargo test --release
+        run: cargo test --release --locked
 
       - name: Build
-        run: cargo build --release
+        run: cargo build --release --locked
 
       - name: Package tarball
         shell: bash
@@ -53,6 +81,7 @@ jobs:
 
   windows:
     name: Windows x86_64 (mingw)
+    needs: verify-version
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -70,6 +99,8 @@ jobs:
           }
           foreach ($mingwBin in @(
             "C:\ProgramData\mingw64\mingw64\bin",
+            "C:\ProgramData\chocolatey\lib\mingw\tools\install\mingw64\bin",
+            "C:\mingw64\bin",
             "C:\tools\mingw64\bin",
             "C:\msys64\mingw64\bin"
           )) {
@@ -82,42 +113,75 @@ jobs:
           x86_64-w64-mingw32-gcc --version
 
       - name: Test
-        run: cargo test --release --target x86_64-pc-windows-gnu
+        run: cargo test --release --locked --target x86_64-pc-windows-gnu
 
       - name: Build
-        run: cargo build --release --target x86_64-pc-windows-gnu
+        run: cargo build --release --locked --target x86_64-pc-windows-gnu
 
+      # Use PowerShell Compress-Archive, never `tar` from Git Bash: the
+      # GNU tar on PATH there writes a tar archive even when the output
+      # file is named .zip.
       - name: Package zip
-        shell: bash
+        shell: pwsh
         run: |
-          set -euo pipefail
-          stage="dist/ZipFox-windows-x64"
-          mkdir -p "$stage"
+          $ErrorActionPreference = "Stop"
+          $stage = "dist\ZipFox-windows-x64"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
           # GUI binary is the app (no console window); CLI ships separately.
-          cp target/x86_64-pc-windows-gnu/release/zipfox-desktop.exe "$stage/ZipFox.exe"
-          cp target/x86_64-pc-windows-gnu/release/zipfox.exe "$stage/zipfox-cli.exe"
-          cp README.md LICENSE assets/zipfox.ico "$stage/"
-          # bsdtar ships with Windows and can write zip archives.
-          tar -a -c -f dist/ZipFox-windows-x64.zip -C dist ZipFox-windows-x64
-          rm -rf "$stage"
-          ls -lh dist/
+          Copy-Item "target\x86_64-pc-windows-gnu\release\zipfox-desktop.exe" "$stage\ZipFox.exe"
+          Copy-Item "target\x86_64-pc-windows-gnu\release\zipfox.exe" "$stage\zipfox-cli.exe"
+          Copy-Item "README.md", "LICENSE", "assets\zipfox.ico" $stage
+          Compress-Archive -Path $stage -DestinationPath "dist\ZipFox-windows-x64.zip" -Force
+          Remove-Item -Recurse -Force $stage
+          # Sanity check: a real zip starts with the PK signature.
+          $magic = [System.IO.File]::ReadAllBytes("dist\ZipFox-windows-x64.zip")[0..1]
+          if ($magic[0] -ne 0x50 -or $magic[1] -ne 0x4B) {
+            throw "ZipFox-windows-x64.zip is not a zip archive (bad magic bytes)"
+          }
+          Get-ChildItem dist
 
       - name: Build NSIS installer
         shell: pwsh
         run: |
-          $makensis = Get-Command makensis -ErrorAction SilentlyContinue
-          if (-not $makensis) {
-            $candidate = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
-            if (Test-Path $candidate) { $makensis = Get-Item $candidate }
+          $ErrorActionPreference = "Stop"
+          # Always normalize to a plain path string: Get-Command returns a
+          # CommandInfo (with .Source), Get-Item returns a FileInfo
+          # (without .Source), and mixing the two breaks the call below.
+          $makensisPath = $null
+          $found = Get-Command makensis -ErrorAction SilentlyContinue
+          if ($found) { $makensisPath = $found.Source }
+          if (-not $makensisPath) {
+            foreach ($candidate in @(
+              "${env:ProgramFiles(x86)}\NSIS\makensis.exe",
+              "$env:ProgramFiles\NSIS\makensis.exe",
+              "C:\ProgramData\chocolatey\lib\nsis\tools\makensis.exe"
+            )) {
+              if (Test-Path $candidate) { $makensisPath = $candidate; break }
+            }
           }
-          if (-not $makensis) {
+          if (-not $makensisPath) {
             choco install nsis -y --no-progress
-            $makensis = Get-Item "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+            foreach ($candidate in @(
+              "${env:ProgramFiles(x86)}\NSIS\makensis.exe",
+              "$env:ProgramFiles\NSIS\makensis.exe",
+              "C:\ProgramData\chocolatey\lib\nsis\tools\makensis.exe"
+            )) {
+              if (Test-Path $candidate) { $makensisPath = $candidate; break }
+            }
           }
+          if (-not $makensisPath) { throw "makensis.exe not found after install attempt" }
+          Write-Host "Using makensis: $makensisPath"
           $version = $env:GITHUB_REF_NAME -replace '^v', ''
-          # The installer version resource needs x.y.z; pad short tags.
-          while (($version -split '\.').Count -lt 3) { $version = "$version.0" }
-          & $makensis.Source "/DVERSION=$version" `
+          # VIProductVersion needs exactly four numeric parts: strip any
+          # pre-release/build suffix, then pad with zeros.
+          $numeric = ($version -split '[-+]')[0]
+          $parts = @($numeric -split '\.' | ForEach-Object {
+            if ($_ -match '^\d+$') { $_ } else { '0' }
+          })
+          while ($parts.Count -lt 4) { $parts += '0' }
+          $viVersion = ($parts[0..3] -join '.')
+          Write-Host "Version: $version (VIProductVersion: $viVersion)"
+          & $makensisPath "/DVERSION=$version" "/DVI_VERSION=$viVersion" `
             "/DEXE_PATH=..\..\target\x86_64-pc-windows-gnu\release\zipfox-desktop.exe" `
             "/DOUTFILE=..\..\dist\ZipFox-windows-x64-setup.exe" `
             packaging\windows\zipfox.nsi
@@ -136,6 +200,8 @@ jobs:
     name: Publish GitHub Release
     needs: [linux, windows]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -147,7 +213,9 @@ jobs:
         run: |
           set -euo pipefail
           cd dist
-          sha256sum ZipFox-* > SHA256SUMS
+          sha256sum ZipFox-linux-x64.tar.gz \
+                    ZipFox-windows-x64.zip \
+                    ZipFox-windows-x64-setup.exe > SHA256SUMS
           cat SHA256SUMS
           ls -lh
 
@@ -159,5 +227,5 @@ jobs:
             dist/ZipFox-windows-x64.zip
             dist/ZipFox-windows-x64-setup.exe
             dist/SHA256SUMS
-          fail_on_unmatched_files: false
+          fail_on_unmatched_files: true
           generate_release_notes: true

@@ -4,6 +4,9 @@ name: tests
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 env:
   CARGO_TERM_COLOR: always
 
@@ -18,5 +21,55 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - run: cargo test
-      - run: cargo run --quiet -- demo
+      - run: cargo test --locked
+      - run: cargo run --locked --quiet -- demo
+
+  companions:
+    name: companion tools (python/go/native/website/java/csharp)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: tools/go/go.mod
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Python companions
+        run: python3 tools/test_companions.py
+
+      - name: Go companion
+        working-directory: tools/go
+        run: go test ./...
+
+      - name: Native companions (C and C++)
+        run: make -C tools/native test
+
+      - name: Website tests
+        run: bun test website/test/main.test.ts
+
+      - name: Java companion (compile and inspect a fixture)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/zipfox-java"
+          javac -d "$RUNNER_TEMP/zipfox-java" tools/java/ZipFoxInspect.java
+          python3 -c "import zipfile; zipfile.ZipFile('$RUNNER_TEMP/fixture.zip', 'w').writestr('hello.txt', 'hello\n')"
+          java -cp "$RUNNER_TEMP/zipfox-java" ZipFoxInspect "$RUNNER_TEMP/fixture.zip"
+
+      - name: C# companion (build)
+        run: dotnet build tools/csharp/ZipFoxList.csproj --configuration Release --nologo
