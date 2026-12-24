@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 360 360" role="img" aria-label="ZipFox glossy fox logo">
+<title>ZipFox</title>
+<desc>ZipFox application icon — glossy fox head on a teal tile.</desc>
+<defs>
+<linearGradient id="gbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1B6E78"/><stop offset="1" stop-color="#04181D"/></linearGradient>
+<radialGradient id="gfox" cx="0.35" cy="0.25" r="0.9"><stop offset="0" stop-color="#FFD15A"/><stop offset="0.5" stop-color="#FF7A18"/><stop offset="1" stop-color="#B52E05"/></radialGradient>
+<linearGradient id="gear" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A1604"/><stop offset="1" stop-color="#A8350A"/></linearGradient>
+<linearGradient id="gz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FFE3BF"/></linearGradient>
+<linearGradient id="gshine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.45"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>
+</defs>
+<rect width="360" height="360" rx="84" fill="url(#gbg)"/>
+<ellipse cx="180" cy="324" rx="96" ry="12" fill="#000000" fill-opacity="0.35"/>
+<path d="M62 50 Q70 36 84 46 L144 98 Q180 88 216 98 L276 46 Q290 36 298 50 Q314 120 300 178 Q318 196 326 214 Q276 270 198 312 Q180 322 162 312 Q84 270 34 214 Q42 196 60 178 Q46 120 62 50 Z" fill="url(#gfox)"/>
+<path d="M76 66 L128 108 Q100 118 80 144 Q70 104 76 66 Z" fill="url(#gear)"/>
+<path d="M284 66 L232 108 Q260 118 280 144 Q290 104 284 66 Z" fill="url(#gear)"/>
+<path d="M76 58 Q110 80 140 102 Q180 90 220 102 Q250 80 284 58 Q290 100 286 128 Q180 96 74 128 Q70 92 76 58 Z" fill="url(#gshine)"/>
+<path d="M40 214 Q112 198 180 284 Q248 198 320 214 Q272 270 198 312 Q180 322 162 312 Q88 270 40 214 Z" fill="url(#gz)"/>
+<path d="M70 176 Q108 166 132 196 Q96 206 70 176 Z" fill="#200B02"/>
+<path d="M290 176 Q252 166 228 196 Q264 206 290 176 Z" fill="#200B02"/>
+<circle cx="102" cy="182" r="4" fill="#FFFFFF"/><circle cx="258" cy="182" r="4" fill="#FFFFFF"/>
+<path d="M160 278 Q180 270 200 278 Q196 296 180 300 Q164 296 160 278 Z" fill="#200B02"/>
+</svg>

@@ -1,0 +1,22 @@
+[package]
+name = "zipfox"
+version = "1.0.0"
+edition = "2021"
+description = "A safe, offline archive tool for ZIP, TAR.GZ and 7Z — create, inspect, test, split and extract without surprises."
+license = "MIT"
+readme = "README.md"
+keywords = ["archive", "zip", "tar", "compression", "security"]
+categories = ["command-line-utilities", "compression"]
+
+[dependencies]
+zip = { version = "9", default-features = false, features = ["deflate"] }
+tar = "0.4"
+flate2 = "1"
+sha2 = "0.10"
+sevenz-rust2 = "0.30"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
