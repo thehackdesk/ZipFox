@@ -6,12 +6,12 @@
 ;
 ; Build examples (run from the repository root):
 ;   makensis packaging\windows\zipfox.nsi
-;   makensis /DVERSION=2.0.0 /DEXE_PATH=target\x86_64-pc-windows-gnu\release\zipfox.exe ^
+;   makensis /DVERSION=2.1.0 /DEXE_PATH=target\x86_64-pc-windows-gnu\release\zipfox-desktop.exe ^
 ;            /DOUTFILE=dist\ZipFox-windows-x64-setup.exe packaging\windows\zipfox.nsi
 ;
 ; Overridable defines:
-;   VERSION   Product version as x.y.z            (default: 2.0.0)
-;   EXE_PATH  Path to the built zipfox.exe        (default: target\release)
+;   VERSION   Product version as x.y.z            (default: 2.1.0)
+;   EXE_PATH  Path to the built GUI zipfox-desktop.exe (installed as ZipFox.exe)
 ;   OUTFILE   Installer file to produce           (default: next to this script)
 
 Unicode True
@@ -22,21 +22,17 @@ SetCompressor /SOLID lzma
 !include "LogicLib.nsh"
 
 !ifndef VERSION
-  !define VERSION "2.0.0"
+  !define VERSION "2.1.0"
 !endif
 !ifndef EXE_PATH
-  !define EXE_PATH "..\..\target\release\zipfox.exe"
+  !define EXE_PATH "..\..\target\release\zipfox-desktop.exe"
 !endif
 !ifndef OUTFILE
   !define OUTFILE "ZipFox-windows-x64-setup.exe"
 !endif
 
 !define APP_NAME "ZipFox"
-!define APP_EXE "zipfox.exe"
-!define DESKTOP_EXE "zipfox-desktop.exe"
-!ifndef DESKTOP_EXE_PATH
-  !define DESKTOP_EXE_PATH "..\..\target\release\zipfox-desktop.exe"
-!endif
+!define APP_EXE "ZipFox.exe"
 !define APP_PUBLISHER "ZipFox"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\ZipFox"
 !define CLASSES_KEY "Software\Classes"
@@ -85,12 +81,12 @@ VIAddVersionKey "LegalCopyright" "${APP_PUBLISHER}"
   WriteRegStr HKCU "${CLASSES_KEY}\SystemFileAssociations\${EXT}\shell\ZipFoxOpen" "" "Open with ZipFox"
   WriteRegStr HKCU "${CLASSES_KEY}\SystemFileAssociations\${EXT}\shell\ZipFoxOpen" "Icon" '"$INSTDIR\${APP_EXE}",0'
   ; A single archive path argument opens the desktop app.
-  WriteRegStr HKCU "${CLASSES_KEY}\SystemFileAssociations\${EXT}\shell\ZipFoxOpen\command" "" '"$INSTDIR\${DESKTOP_EXE}" "%1"'
+  WriteRegStr HKCU "${CLASSES_KEY}\SystemFileAssociations\${EXT}\shell\ZipFoxOpen\command" "" '"$INSTDIR\${APP_EXE}" "%1"'
   WriteRegStr HKCU "${CLASSES_KEY}\SystemFileAssociations\${EXT}\shell\ZipFoxExtractHere" "" "Extract Here with ZipFox"
   WriteRegStr HKCU "${CLASSES_KEY}\SystemFileAssociations\${EXT}\shell\ZipFoxExtractHere" "Icon" '"$INSTDIR\${APP_EXE}",0'
-  ; Explorer runs shell verbs with the containing folder as working
-  ; directory, and extract defaults to writing into the working directory.
-  WriteRegStr HKCU "${CLASSES_KEY}\SystemFileAssociations\${EXT}\shell\ZipFoxExtractHere\command" "" '"$INSTDIR\${APP_EXE}" extract "%1"'
+  ; GUI subsystem binary: extracts beside the archive with a dialog
+  ; result, so no console window ever appears.
+  WriteRegStr HKCU "${CLASSES_KEY}\SystemFileAssociations\${EXT}\shell\ZipFoxExtractHere\command" "" '"$INSTDIR\${APP_EXE}" --extract-here "%1"'
 !macroend
 
 !macro UnregisterContextMenu EXT
@@ -102,12 +98,16 @@ Section "ZipFox (required)" SecMain
   SectionIn RO
   SetShellVarContext current
   SetOutPath "$INSTDIR"
+  ; GUI-only install: the desktop (windows-subsystem) binary is the app.
+  ; The console CLI is deliberately not installed, so no black terminal
+  ; window can appear from shortcuts, file associations or context menus.
   File "/oname=${APP_EXE}" "${EXE_PATH}"
-  File "/oname=${DESKTOP_EXE}" "${DESKTOP_EXE_PATH}"
   File "..\..\README.md"
   File "..\..\LICENSE"
   File "..\..\assets\zipfox.ico"
 
+  Delete "$INSTDIR\zipfox.exe"
+  Delete "$INSTDIR\zipfox-desktop.exe"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
 
   ; Per-user uninstall entry (Settings > Apps, no admin needed).
@@ -125,7 +125,7 @@ Section "ZipFox (required)" SecMain
   ; change any existing default application.
   WriteRegStr HKCU "${CLASSES_KEY}\Applications\${APP_EXE}" "FriendlyAppName" "${APP_NAME}"
   WriteRegStr HKCU "${CLASSES_KEY}\Applications\${APP_EXE}\DefaultIcon" "" '"$INSTDIR\${APP_EXE}",0'
-  WriteRegStr HKCU "${CLASSES_KEY}\Applications\${APP_EXE}\shell\open\command" "" '"$INSTDIR\${DESKTOP_EXE}" "%1"'
+  WriteRegStr HKCU "${CLASSES_KEY}\Applications\${APP_EXE}\shell\open\command" "" '"$INSTDIR\${APP_EXE}" "%1"'
   WriteRegStr HKCU "${CLASSES_KEY}\Applications\${APP_EXE}\SupportedTypes" ".zip" ""
   WriteRegStr HKCU "${CLASSES_KEY}\Applications\${APP_EXE}\SupportedTypes" ".7z" ""
   WriteRegStr HKCU "${CLASSES_KEY}\Applications\${APP_EXE}\SupportedTypes" ".tar" ""
@@ -136,13 +136,13 @@ SectionEnd
 Section "Start Menu shortcut" SecStartMenu
   SetShellVarContext current
   CreateDirectory "$SMPROGRAMS\${APP_NAME}"
-  CreateShortcut "$SMPROGRAMS\${APP_NAME}\${APP_NAME}.lnk" "$INSTDIR\${DESKTOP_EXE}" "" "$INSTDIR\zipfox.ico"
+  CreateShortcut "$SMPROGRAMS\${APP_NAME}\${APP_NAME}.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\zipfox.ico"
   CreateShortcut "$SMPROGRAMS\${APP_NAME}\Uninstall ${APP_NAME}.lnk" "$INSTDIR\Uninstall.exe" "" "$INSTDIR\zipfox.ico"
 SectionEnd
 
-Section /o "Desktop shortcut" SecDesktop
+Section "Desktop shortcut" SecDesktop
   SetShellVarContext current
-  CreateShortcut "$DESKTOP\${APP_NAME}.lnk" "$INSTDIR\${DESKTOP_EXE}" "" "$INSTDIR\zipfox.ico"
+  CreateShortcut "$DESKTOP\${APP_NAME}.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\zipfox.ico"
 SectionEnd
 
 Section "Explorer context menu (Open with / Extract Here)" SecContextMenu
@@ -178,7 +178,6 @@ Section "Uninstall"
   RMDir "$SMPROGRAMS\${APP_NAME}"
 
   Delete "$INSTDIR\${APP_EXE}"
-  Delete "$INSTDIR\${DESKTOP_EXE}"
   Delete "$INSTDIR\README.md"
   Delete "$INSTDIR\LICENSE"
   Delete "$INSTDIR\zipfox.ico"

@@ -41,7 +41,8 @@ from someone else cannot write wherever it wants.
 
 | | |
 |---|---|
-| **Desktop + CLI** | A native window for browsing, creating, extracting, and testing archives — and the same engine on the command line for scripts and automation. |
+| **Desktop + CLI** | A native window with File / Edit / View / Favorites / Tools / Help menus and an Add · Extract · Test · Copy · Move · Delete · Info toolbar — and the same engine on the command line for scripts and automation. |
+| **Proper Windows install** | The per-user `ZipFox-windows-x64-setup.exe` installs the GUI app only (no console window), with Start Menu and Desktop shortcuts, Explorer "Open with ZipFox" / "Extract Here with ZipFox", and a clean uninstaller. No administrator rights needed. |
 | **Open formats** | Create, read, and extract ZIP, 7Z, TAR, and TAR.GZ archives. |
 | **Encrypted 7Z** | AES-256 encryption with the password read from an environment variable, never from a command-line argument. |
 | **Safe extraction** | Path escapes, links, special files, duplicate entries, silent overwrites, and decompression bombs are refused. |
