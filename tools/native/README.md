@@ -59,8 +59,11 @@ offset 257), RAR, Zstandard, XZ, BZIP2, PE, ELF, PNG, PDF, and
 compound names such as `.tar.gz` resolve through the outer
 container, so neither raises a false warning.
 
-Exit status: `0` when every file was readable, `1` when any file
-could not be read, `2` for a usage error.
+Only regular files are sniffed: a FIFO, device, socket, or folder
+is refused from its `stat()` result without being opened (opening a
+FIFO would block). `--help` prints usage. Exit status: `0` when
+every file was readable (or for `--help`), `1` when any file could
+not be read or is not a regular file, `2` for a usage error.
 
 ## zipfox-dupes
 
@@ -82,9 +85,17 @@ The scan is recursive. Files are grouped by size, hashed with
 64-bit FNV-1a in parallel across CPU threads, and then confirmed
 byte-for-byte before being reported. `--min-size BYTES` ignores
 files smaller than the given size (default `1`, so empty files are
-skipped). "Reclaimable" counts every copy except one per group.
-Unreadable files are skipped with a warning on stderr, and symbolic
-links are not followed.
+skipped). "Reclaimable" counts every distinct copy except one per
+group: hard links to the same inode are one copy, so they never
+count as reclaimable, and a group made only of hard links to a
+single inode is not reported at all. Symbolic links are not
+followed.
+
+Unreadable files and folders are skipped with a warning on stderr.
+The scan is then reported as incomplete, the totals are a lower
+bound, and the exit status is `1` — never a false-clean zero.
+Exit status is `0` only for a complete scan and `2` for a usage
+error.
 
 ## Honest limits
 
@@ -102,9 +113,9 @@ links are not followed.
   to hash, once to compare).
 - **dupes only reports; it never deletes.** Deciding which copy to
   keep is left to you.
-- Hard links to the same file are reported as duplicates even
-  though deleting one frees no space; check link counts before
-  acting on a group that matters.
+- Hard links are accounted by device + inode, so reclaimable
+  bytes only count distinct files. A group that mixes hard links
+  with real copies says how many distinct files it contains.
 
 ## Tests
 

@@ -2,7 +2,24 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    // args_os + explicit UTF-8 check: never panic on a non-UTF-8 path.
+    let mut args: Vec<String> = Vec::new();
+    for arg in std::env::args_os().skip(1) {
+        match arg.to_str() {
+            Some(s) => args.push(s.to_string()),
+            None => {
+                dialog(
+                    "ZipFox",
+                    &format!(
+                        "This path is not valid UTF-8 and cannot be opened safely:\n{}",
+                        arg.to_string_lossy()
+                    ),
+                    true,
+                );
+                std::process::exit(1);
+            }
+        }
+    }
 
     // Explorer "Extract Here with ZipFox": extract beside the archive and
     // report with a dialog, never a console window.
@@ -35,10 +52,11 @@ fn main() {
         return;
     }
 
-    let initial = args
-        .first()
-        .filter(|a| zipfox::is_archive_path(a))
-        .cloned();
+    // Accept a bare archive path and `gui <archive>` alike.
+    let initial = match args.first().map(String::as_str) {
+        Some("gui") => args.get(1).filter(|a| zipfox::is_archive_path(a)).cloned(),
+        _ => args.first().filter(|a| zipfox::is_archive_path(a)).cloned(),
+    };
     if let Err(e) = zipfox::gui::run_gui(initial) {
         dialog("ZipFox", &format!("ZipFox could not start:\n{e}"), true);
         std::process::exit(1);

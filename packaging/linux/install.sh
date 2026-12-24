@@ -7,10 +7,25 @@
 #
 # Works from a release tarball (binary, desktop file and icons sit next to
 # this script) and from a source checkout (binary in target/release).
-# Set PREFIX to install somewhere other than ~/.local.
+# Set PREFIX to install somewhere other than ~/.local. PREFIX must be an
+# absolute path.
 set -eu
 
 PREFIX="${PREFIX:-$HOME/.local}"
+case "$PREFIX" in
+    /*) ;;
+    *)
+        echo "error: PREFIX must be an absolute path (got: $PREFIX)" >&2
+        echo "Example: PREFIX=\"\$HOME/.local\" $0" >&2
+        exit 1
+        ;;
+esac
+# Drop a trailing slash so paths below do not get a double slash.
+PREFIX="${PREFIX%/}"
+if [ -z "$PREFIX" ]; then
+    echo "error: refusing to install into /" >&2
+    exit 1
+fi
 BIN_DIR="$PREFIX/bin"
 APP_DIR="$PREFIX/share/applications"
 ICON_ROOT="$PREFIX/share/icons/hicolor"
@@ -42,7 +57,7 @@ case "${1:-}" in
         exit 0
         ;;
     -h|--help)
-        sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'
+        sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'
         exit 0
         ;;
 esac
@@ -90,17 +105,36 @@ mkdir -p "$BIN_DIR" "$APP_DIR"
 install -m 0755 "$BIN" "$BIN_DIR/zipfox"
 echo "installed $BIN_DIR/zipfox"
 DESKTOP_BIN="$(dirname "$BIN")/zipfox-desktop"
+HAVE_DESKTOP_BIN=0
 if [ -f "$DESKTOP_BIN" ]; then
     install -m 0755 "$DESKTOP_BIN" "$BIN_DIR/zipfox-desktop"
+    HAVE_DESKTOP_BIN=1
     echo "installed $BIN_DIR/zipfox-desktop"
 fi
 
-if [ -n "$DESKTOP" ]; then
+if [ "$HAVE_DESKTOP_BIN" -ne 1 ]; then
+    # The launcher entry points at zipfox-desktop; installing it without
+    # that binary would leave a broken menu entry, so refuse that part.
+    echo "warning: zipfox-desktop not found next to $BIN" >&2
+    echo "warning: skipping launcher entry; only the zipfox CLI was installed" >&2
+    echo "warning: rebuild with cargo build --release to get both binaries" >&2
+elif [ -n "$DESKTOP" ]; then
     # Point Exec/TryExec at the installed binary so launchers find it even
-    # when ~/.local/bin is not on the desktop session PATH.
-    sed -e "s|^Exec=zipfox-desktop|Exec=$BIN_DIR/zipfox-desktop|" \
-        -e "s|^TryExec=zipfox-desktop|TryExec=$BIN_DIR/zipfox-desktop|" \
-        "$DESKTOP" > "$APP_DIR/zipfox.desktop"
+    # when ~/.local/bin is not on the desktop session PATH. The path is
+    # quoted and escaped per the desktop entry specification, so spaces
+    # and characters such as & or $ in PREFIX cannot break the entry.
+    exec_path="$BIN_DIR/zipfox-desktop"
+    escaped="$(printf '%s' "$exec_path" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/`/\\`/g' -e 's/\$/\\$/g' -e 's/%/%%/g')"
+    tryexec_escaped="$(printf '%s' "$exec_path" | sed -e 's/\\/\\\\/g')"
+    {
+        while IFS= read -r line || [ -n "$line" ]; do
+            case "$line" in
+                Exec=*) printf 'Exec="%s" %%f\n' "$escaped" ;;
+                TryExec=*) printf 'TryExec=%s\n' "$tryexec_escaped" ;;
+                *) printf '%s\n' "$line" ;;
+            esac
+        done < "$DESKTOP"
+    } > "$APP_DIR/zipfox.desktop"
     chmod 0644 "$APP_DIR/zipfox.desktop"
     echo "installed $APP_DIR/zipfox.desktop"
 else

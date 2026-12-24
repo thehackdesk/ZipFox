@@ -6,8 +6,14 @@
 // (computed in parallel with std::thread), and finally confirmed
 // byte-for-byte, so a hash collision can never produce a false group.
 // Prints each duplicate group and the total reclaimable bytes
-// (keeping one copy of each group). Unreadable files are skipped
-// with a warning on stderr. Symbolic links are not followed.
+// (keeping one copy of each group). Hard links to the same inode
+// are one copy, not several: they never count as reclaimable, and
+// a group made only of hard links to a single inode is not reported
+// at all. Unreadable files and folders are skipped with a warning
+// on stderr; the scan is then reported as incomplete (never as
+// clean) and the exit status is 1, with the totals a lower bound.
+// Exit status is 0 only for a complete scan, 2 for a usage error.
+// Symbolic links are not followed.
 
 #include <algorithm>
 #include <atomic>
@@ -18,11 +24,14 @@
 #include <fstream>
 #include <iostream>
 #include <map>
+#include <set>
 #include <string>
 #include <system_error>
 #include <thread>
 #include <utility>
 #include <vector>
+
+#include <sys/stat.h>
 
 namespace fs = std::filesystem;
 
@@ -33,6 +42,10 @@ struct FileInfo {
     std::uintmax_t size = 0;
     std::uint64_t hash = 0;
     bool hashed = false;
+    // Device + inode identify the actual file behind the path, so
+    // hard links to one inode are not counted as separate copies.
+    dev_t device = 0;
+    ino_t inode = 0;
 };
 
 // FNV-1a 64-bit constants.
@@ -194,40 +207,81 @@ int main(int argc, char **argv)
         return 1;
     }
 
-    // Collect regular files, grouped by size.
+    // Collect regular files, grouped by size. The walk is manual
+    // (an explicit stack of folders) so an unreadable subfolder is
+    // reported and skipped instead of silently pruned, and the rest
+    // of the tree is still scanned.
+    bool incomplete = false;
     std::map<std::uintmax_t, std::vector<FileInfo>> by_size;
-    fs::recursive_directory_iterator it(
-        fs::path(folder), fs::directory_options::skip_permission_denied, ec);
-    if (ec) {
-        std::fprintf(stderr, "warning: cannot read %s: %s\n", folder.c_str(),
-                     ec.message().c_str());
-    }
-    const fs::recursive_directory_iterator end;
-    for (; it != end; it.increment(ec)) {
-        if (ec) {
-            std::fprintf(stderr, "warning: skipping unreadable entry: %s\n",
-                         ec.message().c_str());
-            ec.clear();
+    std::vector<fs::path> stack{fs::path(folder)};
+    while (!stack.empty()) {
+        const fs::path dir = stack.back();
+        stack.pop_back();
+        std::error_code dir_ec;
+        fs::directory_iterator it(dir, dir_ec);
+        if (dir_ec) {
+            std::fprintf(stderr, "warning: cannot read folder %s: %s\n",
+                         dir.string().c_str(), dir_ec.message().c_str());
+            incomplete = true;
             continue;
         }
-        const fs::directory_entry &entry = *it;
-        std::error_code entry_ec;
-        if (entry.is_symlink(entry_ec) || entry_ec) {
-            continue;  // never follow links; a link is not a second copy
+        std::vector<fs::directory_entry> entries;
+        const fs::directory_iterator end;
+        for (; it != end; it.increment(dir_ec)) {
+            if (dir_ec) {
+                std::fprintf(stderr,
+                             "warning: skipping unreadable entry in %s: %s\n",
+                             dir.string().c_str(),
+                             dir_ec.message().c_str());
+                incomplete = true;
+                break;
+            }
+            entries.push_back(*it);
         }
-        if (!entry.is_regular_file(entry_ec) || entry_ec) {
-            continue;
+        std::sort(entries.begin(), entries.end(),
+                  [](const fs::directory_entry &a,
+                     const fs::directory_entry &b) {
+                      return a.path().string() < b.path().string();
+                  });
+        for (const fs::directory_entry &entry : entries) {
+            std::error_code entry_ec;
+            const bool is_link = entry.is_symlink(entry_ec);
+            if (entry_ec) {
+                std::fprintf(stderr, "warning: cannot stat %s\n",
+                             entry.path().string().c_str());
+                incomplete = true;
+                continue;
+            }
+            if (is_link) {
+                continue;  // never follow links; a link is not a copy
+            }
+            if (entry.is_directory(entry_ec)) {
+                stack.push_back(entry.path());
+                continue;
+            }
+            if (entry_ec || !entry.is_regular_file(entry_ec)) {
+                if (entry_ec) {
+                    std::fprintf(stderr, "warning: cannot stat %s\n",
+                                 entry.path().string().c_str());
+                    incomplete = true;
+                }
+                continue;  // FIFOs, devices, sockets: not duplicates
+            }
+            struct stat st {};
+            if (::stat(entry.path().c_str(), &st) != 0) {
+                std::fprintf(stderr, "warning: skipping unreadable file %s\n",
+                             entry.path().string().c_str());
+                incomplete = true;
+                continue;
+            }
+            const std::uintmax_t size =
+                static_cast<std::uintmax_t>(st.st_size);
+            if (size < min_size) {
+                continue;
+            }
+            by_size[size].push_back(
+                FileInfo{entry.path(), size, 0, false, st.st_dev, st.st_ino});
         }
-        const std::uintmax_t size = entry.file_size(entry_ec);
-        if (entry_ec) {
-            std::fprintf(stderr, "warning: skipping unreadable file %s\n",
-                         entry.path().string().c_str());
-            continue;
-        }
-        if (size < min_size) {
-            continue;
-        }
-        by_size[size].push_back(FileInfo{entry.path(), size, 0, false});
     }
 
     // Only sizes shared by at least two files can hold duplicates.
@@ -250,6 +304,7 @@ int main(int argc, char **argv)
         if (!info->hashed) {
             std::fprintf(stderr, "warning: skipping unreadable file %s\n",
                          info->path.string().c_str());
+            incomplete = true;
             continue;
         }
         by_hash[{info->size, info->hash}].push_back(info);
@@ -260,6 +315,12 @@ int main(int argc, char **argv)
     struct Group {
         std::uintmax_t size;
         std::vector<std::string> paths;
+        // Distinct inodes behind the paths. Reclaimable space is
+        // size * (distinct - 1): deleting a hard link frees nothing.
+        std::size_t distinct = 0;
+        std::uintmax_t reclaimable() const {
+            return distinct > 0 ? size * (distinct - 1) : 0;
+        }
     };
     std::vector<Group> groups;
     for (auto &pair : by_hash) {
@@ -286,6 +347,7 @@ int main(int argc, char **argv)
                     std::fprintf(stderr,
                                  "warning: skipping unreadable file %s\n",
                                  member->path.string().c_str());
+                    incomplete = true;
                     placed = true;  // drop it rather than guess
                     break;
                 }
@@ -298,7 +360,14 @@ int main(int argc, char **argv)
             if (cls.size() < 2) {
                 continue;
             }
-            Group group{pair.first.first, {}};
+            std::set<std::pair<dev_t, ino_t>> inodes;
+            for (const FileInfo *member : cls) {
+                inodes.insert({member->device, member->inode});
+            }
+            if (inodes.size() < 2) {
+                continue;  // only hard links to one inode: no waste
+            }
+            Group group{pair.first.first, {}, inodes.size()};
             for (const FileInfo *member : cls) {
                 group.paths.push_back(member->path.string());
             }
@@ -308,8 +377,8 @@ int main(int argc, char **argv)
 
     // Largest waste first, then by first path, for stable output.
     std::sort(groups.begin(), groups.end(), [](const Group &a, const Group &b) {
-        const std::uintmax_t waste_a = a.size * (a.paths.size() - 1);
-        const std::uintmax_t waste_b = b.size * (b.paths.size() - 1);
+        const std::uintmax_t waste_a = a.reclaimable();
+        const std::uintmax_t waste_b = b.reclaimable();
         if (waste_a != waste_b) {
             return waste_a > waste_b;
         }
@@ -323,9 +392,21 @@ int main(int argc, char **argv)
         for (const std::string &path : group.paths) {
             std::cout << "  " << path << '\n';
         }
-        reclaimable += group.size * (group.paths.size() - 1);
+        if (group.paths.size() != group.distinct) {
+            std::cout << "  (" << group.distinct
+                      << " distinct files; the rest are hard links and "
+                         "reclaim nothing)\n";
+        }
+        reclaimable += group.reclaimable();
     }
     std::cout << "Duplicate groups: " << groups.size() << '\n';
     std::cout << "Total reclaimable bytes: " << reclaimable << '\n';
+    if (incomplete) {
+        std::cout << "Scan incomplete: some files or folders could not "
+                     "be read, so these totals are a lower bound\n";
+        std::fprintf(stderr,
+                     "warning: scan incomplete; totals are a lower bound\n");
+        return 1;
+    }
     return 0;
 }

@@ -1,8 +1,11 @@
 /target
+/dist/
 tools/native/build/
 tools/csharp/bin/
 tools/csharp/obj/
 *.class
+*.exe
+*.AppImage
 *.zip
 *.tar
 *.tar.gz

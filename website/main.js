@@ -44,13 +44,16 @@
   });
   function detectPlatform(userAgent) {
     const ua = userAgent.toLowerCase();
+    if (ua.includes("android") || ua.includes("cros") || ua.includes("chromeos") || ua.includes("freebsd") || ua.includes("openbsd") || ua.includes("netbsd") || ua.includes("dragonfly")) {
+      return "other";
+    }
+    if (ua.includes("aarch64") || ua.includes("arm64") || ua.includes("armv") || ua.includes("i686") || ua.includes("i386")) {
+      return "other";
+    }
     if (ua.includes("windows") || ua.includes("win32") || ua.includes("win64")) {
       return "windows";
     }
-    if (ua.includes("android")) {
-      return "other";
-    }
-    if (ua.includes("linux") || ua.includes("x11")) {
+    if ((ua.includes("linux") || ua.includes("x11")) && (ua.includes("x86_64") || ua.includes("amd64") || ua.includes("x64"))) {
       return "linux";
     }
     return "other";

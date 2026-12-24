@@ -26,7 +26,7 @@ helper such as AppImageLauncher or Gear Lever.
 
 ## For maintainers
 
-Build the binary, then assemble the AppImage:
+Build both binaries, then assemble the AppImage:
 
 ```bash
 cargo build --release
@@ -35,14 +35,19 @@ cargo build --release
 
 `build-appimage.sh` needs `appimagetool` on `PATH` (or
 `APPIMAGETOOL=/path/to/appimagetool`). It is deliberately not downloaded
-automatically. The script assembles this AppDir layout:
+automatically. Both binaries are bundled, because the launcher entry
+runs `zipfox-desktop` while explicit commands run the `zipfox` CLI.
+The script assembles this AppDir layout:
 
 ```text
 ZipFox.AppDir/
-  AppRun                      entry point, execs usr/bin/zipfox
-  zipfox.desktop              launcher entry (Icon=zipfox)
+  AppRun                      entry point: desktop app with no argument
+                              or one archive path, CLI otherwise
+  zipfox.desktop              launcher entry (Icon=zipfox,
+                              Exec=zipfox-desktop)
   zipfox.png                  icon at the root, plus .DirIcon symlink
-  usr/bin/zipfox              the binary
+  usr/bin/zipfox              the command-line tool
+  usr/bin/zipfox-desktop      the desktop app
   usr/share/applications/zipfox.desktop
   usr/share/icons/hicolor/256x256/apps/zipfox.png
   usr/share/icons/hicolor/scalable/apps/zipfox.svg

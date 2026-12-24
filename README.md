@@ -16,7 +16,7 @@
   <img src="https://img.shields.io/badge/platforms-Windows%20%7C%20Linux-22d3ee" alt="Windows and Linux">
   <img src="https://img.shields.io/badge/formats-ZIP%20%7C%207Z%20%7C%20TAR%20%7C%20TAR.GZ-a78bfa" alt="ZIP, 7Z, TAR and TAR.GZ">
   <img src="https://img.shields.io/badge/offline-always-34d399" alt="Always offline">
-  <img src="https://img.shields.io/badge/tests-12%2F12-34d399" alt="Tests 12 of 12 passing">
+  <img src="https://img.shields.io/badge/tests-28%2F28-34d399" alt="Tests 28 of 28 passing">
 </p>
 
 <p align="center">
@@ -59,8 +59,8 @@ It contains:
 
 | Platform | Package |
 |---|---|
-| Windows (x86_64) | `ZipFox-windows-x64-setup.exe` — per-user installer, no administrator rights needed — or the portable `ZipFox-windows-x64.zip` |
-| Linux (x86_64) | `ZipFox-linux-x64.tar.gz` with a per-user `install.sh` |
+| Windows (x86_64) | `ZipFox-windows-x64-setup.exe` — per-user installer, no administrator rights needed — or the portable `ZipFox-windows-x64.zip` (contains `ZipFox.exe`, the GUI app, plus `zipfox-cli.exe`, the command-line tool) |
+| Linux (x86_64) | `ZipFox-linux-x64.tar.gz` with a per-user `install.sh`; needs glibc 2.35 or newer |
 
 Every release ships a `SHA256SUMS` file so you can verify what you
 downloaded:
@@ -264,7 +264,7 @@ bun test website/test/main.test.ts
 go test -C tools/go ./... && go vet -C tools/go ./...
 ```
 
-12 Rust tests cover path-escape refusal, ZIP, 7Z, TAR, and TAR.GZ
+28 Rust tests cover path-escape refusal, ZIP, 7Z, TAR, and TAR.GZ
 round-trips, manifest creation, overwrite refusal, split/join integrity
 (including a missing-part refusal), and corrupt-archive failure. The
 companion suites cover release verification (including a corrupted-file

@@ -56,3 +56,116 @@ func TestRunMissingPathFails(t *testing.T) {
 		t.Fatalf("want exit 1, got %d", code)
 	}
 }
+
+func TestRunTopLevelSymlinkSkipped(t *testing.T) {
+	dir := t.TempDir()
+	real := filepath.Join(dir, "real.txt")
+	if err := os.WriteFile(real, []byte("real"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(dir, "link.txt")
+	if err := os.Symlink(real, link); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	var stdout, stderr bytes.Buffer
+	code := run([]string{link, real}, 2, &stdout, &stderr)
+	if code != 1 {
+		t.Fatalf("want exit 1 for skipped symlink, got %d (%s)", code, stderr.String())
+	}
+	if strings.Contains(stdout.String(), "link.txt") {
+		t.Fatalf("symlink was hashed: %q", stdout.String())
+	}
+	if !strings.Contains(stdout.String(), "real.txt") {
+		t.Fatalf("real file not hashed: %q", stdout.String())
+	}
+	if !strings.Contains(stderr.String(), "skipping symlink") {
+		t.Fatalf("no symlink warning: %q", stderr.String())
+	}
+}
+
+func TestRunBadPathDoesNotAbort(t *testing.T) {
+	dir := t.TempDir()
+	good := filepath.Join(dir, "good.txt")
+	if err := os.WriteFile(good, []byte("good"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var stdout, stderr bytes.Buffer
+	code := run([]string{filepath.Join(dir, "missing.txt"), good}, 2, &stdout, &stderr)
+	if code != 1 {
+		t.Fatalf("want exit 1, got %d", code)
+	}
+	if !strings.Contains(stdout.String(), "good.txt") {
+		t.Fatalf("good file not hashed after bad path: %q", stdout.String())
+	}
+	if !strings.Contains(stderr.String(), "missing.txt") {
+		t.Fatalf("bad path not reported: %q", stderr.String())
+	}
+}
+
+func TestEffectiveWorkersCap(t *testing.T) {
+	cases := []struct{ requested, files, want int }{
+		{0, 10, 1},
+		{-5, 10, 1},
+		{4, 10, 4},
+		{100, 3, 3},
+		{1000000, 1000000, maxWorkers},
+		{1000000, 2, 2},
+	}
+	for _, c := range cases {
+		if got := effectiveWorkers(c.requested, c.files); got != c.want {
+			t.Errorf("effectiveWorkers(%d, %d) = %d, want %d",
+				c.requested, c.files, got, c.want)
+		}
+	}
+}
+
+func TestHashAllHugeWorkerCount(t *testing.T) {
+	dir := t.TempDir()
+	var files []string
+	for _, name := range []string{"a.txt", "b.txt"} {
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, []byte(name), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		files = append(files, p)
+	}
+	results := hashAll(files, 1000000)
+	if len(results) != 2 {
+		t.Fatalf("want 2 results, got %d", len(results))
+	}
+	for _, r := range results {
+		if r.err != nil || r.hash == "" {
+			t.Fatalf("bad result %+v", r)
+		}
+	}
+}
+
+func TestFormatLineEscapesSpecialNames(t *testing.T) {
+	if got, want := formatLine("abc", "plain.txt"), "abc  plain.txt\n"; got != want {
+		t.Fatalf("plain line %q, want %q", got, want)
+	}
+	got := formatLine("abc", "line\nbreak\\back.txt")
+	want := "\\abc  line\\nbreak\\\\back.txt\n"
+	if got != want {
+		t.Fatalf("escaped line %q, want %q", got, want)
+	}
+}
+
+func TestRunNewlineFilenameEscaped(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "line\nbreak.txt")
+	if err := os.WriteFile(p, []byte("x"), 0o644); err != nil {
+		t.Skipf("newline file names unavailable: %v", err)
+	}
+	var stdout, stderr bytes.Buffer
+	if code := run([]string{p}, 1, &stdout, &stderr); code != 0 {
+		t.Fatalf("exit %d, stderr %s", code, stderr.String())
+	}
+	out := stdout.String()
+	if strings.Count(out, "\n") != 1 {
+		t.Fatalf("output must be one line, got %q", out)
+	}
+	if !strings.HasPrefix(out, "\\") || !strings.Contains(out, `line\nbreak.txt`) {
+		t.Fatalf("output not GNU-escaped: %q", out)
+	}
+}

@@ -1,7 +1,14 @@
 #!/bin/sh
-# AppImage entry point: run the bundled ZipFox binary.
-# With no arguments (or one archive path) ZipFox opens its desktop app;
-# explicit commands behave like the regular command-line tool.
+# AppImage entry point.
+# With no arguments, or one existing archive path, open the desktop app
+# (zipfox-desktop, the same binary the launcher entry points at).
+# Anything else behaves like the regular command-line tool (zipfox).
 set -eu
 APPDIR="${APPDIR:-$(dirname "$(readlink -f "$0")")}"
+if [ "$#" -eq 0 ]; then
+    exec "$APPDIR/usr/bin/zipfox-desktop"
+fi
+if [ "$#" -eq 1 ] && [ -f "$1" ]; then
+    exec "$APPDIR/usr/bin/zipfox-desktop" "$1"
+fi
 exec "$APPDIR/usr/bin/zipfox" "$@"

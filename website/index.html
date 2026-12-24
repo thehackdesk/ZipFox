@@ -113,13 +113,34 @@
           <h3>Verify your download</h3>
           <p>
             Download <a href="https://github.com/thehackdesk/ZipFox/releases/download/v2.1.0/SHA256SUMS">SHA256SUMS</a>
-            into the same folder as the file you downloaded, then run:
+            into the same folder as the file you downloaded, then run this
+            from that folder (Linux, or Git Bash / WSL on Windows):
           </p>
           <div class="command-row">
-            <code id="checksum-command">sha256sum -c SHA256SUMS</code>
+            <code id="checksum-command">sha256sum --ignore-missing -c SHA256SUMS</code>
             <button type="button" class="button button-small" id="copy-command" hidden>Copy</button>
           </div>
           <p class="copy-status" id="copy-status" aria-live="polite"></p>
+          <p>
+            SHA256SUMS lists every file in the release, but you only
+            downloaded one of them. <code>--ignore-missing</code> tells
+            <code>sha256sum</code> to check the file you have and skip the
+            rest, instead of reporting the others as missing. Your file
+            should print a line ending in <code>: OK</code>.
+          </p>
+          <p>
+            On Windows without Git Bash or WSL, use the built-in
+            <code>certutil</code> instead, then compare the hash it prints
+            with the matching line in SHA256SUMS (ignore letter case and
+            spaces):
+          </p>
+          <div class="command-row">
+            <code id="checksum-command-windows">certutil -hashfile ZipFox-windows-x64-setup.exe SHA256</code>
+          </div>
+          <p>
+            If you downloaded the portable ZIP instead, replace the file
+            name in that command with <code>ZipFox-windows-x64.zip</code>.
+          </p>
         </div>
       </div>
     </section>

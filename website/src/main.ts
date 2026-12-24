@@ -11,21 +11,54 @@ export type Platform = "windows" | "linux" | "other";
 /**
  * Detect the visitor's platform from a user-agent string.
  * Pure function: no DOM access, safe to import in tests.
+ *
+ * Only the x64 Windows and x64 Linux builds exist, so anything that
+ * merely resembles them returns "other" and no card is highlighted:
+ * the visitor picks manually instead of being recommended a build
+ * that will not run. In particular ChromeOS ("CrOS", whose UA also
+ * mentions X11), the BSDs (whose UAs also mention X11), Android
+ * (whose UA mentions Linux), and ARM machines (aarch64 / arm64,
+ * including Windows on ARM) are all "other".
  */
 export function detectPlatform(userAgent: string): Platform {
   const ua = userAgent.toLowerCase();
+
+  // Systems whose user agents mention X11 or Linux but cannot run
+  // the Linux x64 tarball.
+  if (
+    ua.includes("android") ||
+    ua.includes("cros") ||
+    ua.includes("chromeos") ||
+    ua.includes("freebsd") ||
+    ua.includes("openbsd") ||
+    ua.includes("netbsd") ||
+    ua.includes("dragonfly")
+  ) {
+    return "other";
+  }
+
+  // Both published builds are x64. ARM (and 32-bit x86) machines get
+  // no recommendation rather than a build for the wrong CPU.
+  if (
+    ua.includes("aarch64") ||
+    ua.includes("arm64") ||
+    ua.includes("armv") ||
+    ua.includes("i686") ||
+    ua.includes("i386")
+  ) {
+    return "other";
+  }
 
   if (ua.includes("windows") || ua.includes("win32") || ua.includes("win64")) {
     return "windows";
   }
 
-  // Android user agents also contain "linux", but the Linux desktop
-  // build does not run there, so treat Android as "other".
-  if (ua.includes("android")) {
-    return "other";
-  }
-
-  if (ua.includes("linux") || ua.includes("x11")) {
+  // Require an explicit x64 marker: a bare "Linux" or "X11" token is
+  // not enough to promise the x64 tarball will run.
+  if (
+    (ua.includes("linux") || ua.includes("x11")) &&
+    (ua.includes("x86_64") || ua.includes("amd64") || ua.includes("x64"))
+  ) {
     return "linux";
   }
 

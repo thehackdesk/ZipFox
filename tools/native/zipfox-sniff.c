@@ -2,20 +2,31 @@
  * zipfox-sniff - identify files by their magic bytes, not their names.
  *
  * Usage: zipfox-sniff <file> [file ...]
+ *        zipfox-sniff --help
  *
  * Prints one line per file: "<path>: <FORMAT>"
  * When a known extension disagrees with the detected format, an extra
- * warning line follows. Exit status is 0 when every file was readable,
- * 1 when any file could not be read, and 2 for a usage error.
+ * warning line follows. Only regular files are sniffed: a FIFO,
+ * device, socket, or folder is refused from its stat() result
+ * without being opened (opening a FIFO would block until a writer
+ * appears). A symbolic link to a regular file is followed. Exit
+ * status is 0 when every file was readable (or for --help), 1 when
+ * any file could not be read or is not a regular file, and 2 for a
+ * usage error. "--" ends option handling, so a file literally named
+ * "--help" can be sniffed as: zipfox-sniff -- --help
  *
  * Only the file header is read; this never decompresses or validates
  * the rest of the file.
  */
 
+#define _POSIX_C_SOURCE 200809L
+
 #include <ctype.h>
+#include <errno.h>
 #include <stddef.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/stat.h>
 
 /* Enough for the TAR "ustar" marker at offset 257. */
 #define HEADER_SIZE 512
@@ -198,25 +209,67 @@ static format_t extension_format(const char *path)
     return FORMAT_UNKNOWN;
 }
 
+static void print_usage(FILE *out, const char *program)
+{
+    fprintf(out, "usage: %s <file> [file ...]\n", program);
+    fprintf(out, "       %s --help\n", program);
+    fprintf(out, "Identify files by magic bytes. Only regular files "
+                 "are read;\nFIFOs, devices, and folders are refused "
+                 "without opening them.\n");
+}
+
 int main(int argc, char **argv)
 {
     int status = 0;
+    int files = 0;
+    int options_done = 0;
 
     if (argc < 2) {
-        fprintf(stderr, "usage: %s <file> [file ...]\n", argv[0]);
+        print_usage(stderr, argv[0]);
         return 2;
     }
 
     for (int i = 1; i < argc; i++) {
         const char *path = argv[i];
         unsigned char header[HEADER_SIZE];
-        FILE *file = fopen(path, "rb");
+        struct stat st;
+        FILE *file;
         size_t len;
         format_t detected;
         format_t claimed;
 
+        if (!options_done && strcmp(path, "--") == 0) {
+            options_done = 1;
+            continue;
+        }
+        if (!options_done &&
+            (strcmp(path, "--help") == 0 || strcmp(path, "-h") == 0)) {
+            print_usage(stdout, argv[0]);
+            return 0;
+        }
+        files++;
+
+        /* Refuse anything that is not a regular file before opening
+         * it: opening a FIFO blocks, and a device could be anything.
+         * stat() follows symbolic links, so a link to a regular
+         * file is sniffed normally. */
+        if (stat(path, &st) != 0) {
+            fprintf(stderr, "%s: cannot stat file: %s\n",
+                    path, strerror(errno));
+            status = 1;
+            continue;
+        }
+        if (!S_ISREG(st.st_mode)) {
+            fprintf(stderr, "%s: not a regular file, refusing to open\n",
+                    path);
+            status = 1;
+            continue;
+        }
+
+        file = fopen(path, "rb");
         if (file == NULL) {
-            fprintf(stderr, "%s: cannot open file\n", path);
+            fprintf(stderr, "%s: cannot open file: %s\n",
+                    path, strerror(errno));
             status = 1;
             continue;
         }
@@ -239,5 +292,9 @@ int main(int argc, char **argv)
         }
     }
 
+    if (files == 0) {
+        print_usage(stderr, argv[0]);
+        return 2;
+    }
     return status;
 }
