@@ -33,7 +33,7 @@ Most tools ask *"can I extract this?"* ZipFox first asks *"should I?"*
 - **Path escapes refused** — absolute paths, `..`, drive-qualified names,
   backslash tricks, Windows reserved names and alternate-data-stream colons.
 - **Links and special files refused** — symlinks, hard links, devices and
-  FIFOs never materialise on your disk, and extraction never writes through
+  FIFOs never materialize on your disk, and extraction never writes through
   a pre-existing symlink.
 - **Decompression bombs capped** — total unpacked size and compression
   ratio limits, enforced on the actual streamed bytes, not on headers that
