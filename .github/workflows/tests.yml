@@ -21,8 +21,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      # GUI system libraries for eframe/winit on Linux. The current
+      # dependency set dlopens most of these, so this is insurance
+      # against runner-image changes, not a build requirement today.
+      - name: Install Linux GUI system libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libxkbcommon-dev libwayland-dev libx11-dev \
+            libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev
       - run: cargo test --locked
-      - run: cargo run --locked --quiet -- demo
+      # --bin is required: the package ships two binaries (zipfox and
+      # zipfox-desktop) and has no default-run, so a bare `cargo run`
+      # fails with "could not determine which binary to run".
+      - run: cargo run --locked --quiet --bin zipfox -- demo
 
   companions:
     name: companion tools (python/go/native/website/java/csharp)
@@ -57,7 +70,14 @@ jobs:
         run: go test ./...
 
       - name: Native companions (C and C++)
-        run: make -C tools/native test
+        # The Makefile runs ./test_native.sh directly, so it needs the
+        # executable bit. Files uploaded through the GitHub API lose
+        # that bit (mode 100644), which makes make fail with
+        # "Permission denied" (exit 2). Restore it here so CI passes
+        # regardless of how the file was committed.
+        run: |
+          chmod +x tools/native/test_native.sh
+          make -C tools/native test
 
       - name: Website tests
         run: bun test website/test/main.test.ts

@@ -50,6 +50,16 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
 
+      # GUI system libraries for eframe/winit. The current dependency
+      # set dlopens most of these, so this is insurance against
+      # runner-image changes, not a build requirement today.
+      - name: Install Linux GUI system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libxkbcommon-dev libwayland-dev libx11-dev \
+            libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev
+
       - name: Test
         run: cargo test --release --locked
 
@@ -111,6 +121,26 @@ jobs:
             }
           }
           x86_64-w64-mingw32-gcc --version
+          # winresource (build.rs icon embedding) looks for unprefixed
+          # "windres" and "ar" when the host is Windows MSVC and the
+          # target is GNU, unless WINDRES/AR are set. Point both at the
+          # mingw tools explicitly so the build does not depend on
+          # which aliases happen to be on PATH.
+          $gcc = (Get-Command x86_64-w64-mingw32-gcc).Source
+          $bin = Split-Path $gcc
+          foreach ($pair in @(
+            @("WINDRES", @("x86_64-w64-mingw32-windres.exe", "windres.exe")),
+            @("AR", @("x86_64-w64-mingw32-ar.exe", "ar.exe"))
+          )) {
+            $found = $null
+            foreach ($candidate in $pair[1]) {
+              $path = Join-Path $bin $candidate
+              if (Test-Path $path) { $found = $path; break }
+            }
+            if (-not $found) { throw "$($pair[0]) tool not found in $bin" }
+            "$($pair[0])=$found" | Out-File -FilePath $env:GITHUB_ENV -Append
+            Write-Host "$($pair[0])=$found"
+          }
 
       - name: Test
         run: cargo test --release --locked --target x86_64-pc-windows-gnu
