@@ -488,7 +488,23 @@ fn create_overwrite_and_self_inclusion_guards() {
 #[test]
 fn create_rejects_unextractable_names() {
     let dir = scratch("badnames");
-    for bad in ["CON.txt", "a:b.txt", "~hidden.txt", "trailing.txt ", "CON .txt"] {
+    // The fixture files must be creatable on the host filesystem. Windows
+    // itself forbids reserved names (CON.txt), colons (a:b.txt) and
+    // trailing spaces, so those cases cannot be set up there; they stay
+    // covered platform-independently by the safe_entry_path unit tests.
+    // On Windows use names NTFS allows but ZipFox still rejects.
+    #[cfg(windows)]
+    let bad_names = ["~hidden.txt", " leading.txt"];
+    #[cfg(not(windows))]
+    let bad_names = [
+        "CON.txt",
+        "a:b.txt",
+        "~hidden.txt",
+        "trailing.txt ",
+        "CON .txt",
+        " leading.txt",
+    ];
+    for bad in bad_names {
         let sub = dir.join("in");
         let _ = fs::remove_dir_all(&sub);
         fs::create_dir_all(&sub).unwrap();
